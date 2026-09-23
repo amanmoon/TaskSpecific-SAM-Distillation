@@ -24,6 +24,30 @@ Evaluation was performed on 50 MRI scans targeting kidney segmentation under var
 
 ---
 
+### MRI Visual Examples
+
+Below are example slices from the separate-box experiment displayed side-by-side:
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="results/images/MRI/seprate_box/mri.png" alt="MRI Slice" width="350" />
+      <br/>
+      <strong>MRI Slice</strong>
+    </td>
+    <td align="center">
+      <img src="results/images/MRI/seprate_box/ground_truth.png" alt="Ground Truth" width="350" />
+      <br/>
+      <strong>Ground Truth</strong>
+    </td>
+    <td align="center">
+      <img src="results/images/MRI/seprate_box/predicted.png" alt="Predicted Mask" width="350" />
+      <br/>
+      <strong>SAM2 Prediction</strong>
+    </td>
+  </tr>
+</table>
+
 ## 2. CT Scan Benchmark Results (50 Cases)
 
 Evaluation was performed on 50 abdominal CT cases from the AbdomenCT-1K Subtask 1 dataset.
@@ -35,6 +59,30 @@ Evaluation was performed on 50 abdominal CT cases from the AbdomenCT-1K Subtask 
 | **Separate Point Prompt** | Point Prompt | 1 pt / slice | 50 | 0.8290 | 0.8806 | 0.1225 | 0.7251 | 0.7867 | [`results/CT/sam2_results_seprate_point_1`](results/CT/sam2_results_seprate_point_1) |
 | **Oracle Point Prompt (Box n5)** | Point Prompt | 1 pt / slice | 50 | 0.5683 | 0.5531 | 0.0671 | 0.4000 | 0.3823 | [`results/CT/results_oracle_box_n5`](results/CT/results_oracle_box_n5) |
 | **Oracle Point Prompt (Point n5)** | Point Prompt | 1 pt / slice | 50 | 0.5683 | 0.5531 | 0.0671 | 0.4000 | 0.3823 | [`results/CT/results_oracle_point_n5`](results/CT/results_oracle_point_n5) |
+
+### CT Visual Examples
+
+Below are example slices from the separate box + point CT experiment displayed side-by-side:
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="results/images/CT/seprate_box_and_point/mri.png" alt="CT Slice" width="350" />
+      <br/>
+      <strong>CT Slice</strong>
+    </td>
+    <td align="center">
+      <img src="results/images/CT/seprate_box_and_point/ground_truth.png" alt="Ground Truth" width="350" />
+      <br/>
+      <strong>Ground Truth</strong>
+    </td>
+    <td align="center">
+      <img src="results/images/CT/seprate_box_and_point/predicted.png" alt="Predicted Mask" width="350" />
+      <br/>
+      <strong>SAM2 Prediction</strong>
+    </td>
+  </tr>
+</table>
 
 > **Notes on CT Experiments:**
 > - Ground-truth derived prompts (`prompt_source: gt`) were used across all CT benchmark runs.
