@@ -1,3 +1,59 @@
-__pycache__/*
-data/*
-myenv/*
+# ---------------------------------------------------------------------------
+# TaskSpecific-SAM-Distillation
+# Code, configs, metrics and figures are tracked. Datasets, model weights,
+# archives and raw training logs are not (they are large or reproducible).
+# ---------------------------------------------------------------------------
+
+# ---- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Virtual environments ---------------------------------------------------
+myevn/
+myenv/
+.venv/
+venv/
+env/
+
+# ---- Datasets and caches (download / rebuild, see README) -------------------
+data/
+*.nii
+*.nii.gz
+*.npy
+*.npz
+
+# ---- Model weights (too large for GitHub) -----------------------------------
+# Run folders keep config.json, history.csv, train_summary.json and test metrics.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# ---- Archives ---------------------------------------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# ---- Training / test logs ---------------------------------------------------
+phase3_distillation/logs/
+*.log
+nohup.out
+wandb/
+
+# ---- Editors and OS ---------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Local secrets ----------------------------------------------------------
+.env
