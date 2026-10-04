@@ -1,0 +1,9 @@
+Selected datapoints:  50
+Successful datapoints: 50
+Failed datapoints:     0
+Mean volume Dice:      0.828972
+Median volume Dice:    0.880579
+Std volume Dice:       0.122462
+Mean volume IoU:       0.725096
+Median volume IoU:     0.786713
+Std volume IoU:        0.168423
