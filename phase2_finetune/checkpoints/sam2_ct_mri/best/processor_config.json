@@ -1,0 +1,34 @@
+{
+  "image_processor": {
+    "data_format": "channels_first",
+    "default_to_square": true,
+    "do_convert_rgb": true,
+    "do_normalize": true,
+    "do_rescale": true,
+    "do_resize": true,
+    "image_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "image_processor_type": "Sam2ImageProcessor",
+    "image_std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "mask_size": {
+      "height": 256,
+      "width": 256
+    },
+    "resample": 2,
+    "rescale_factor": 0.00392156862745098,
+    "size": {
+      "height": 1024,
+      "width": 1024
+    }
+  },
+  "point_pad_value": -10,
+  "processor_class": "Sam2Processor",
+  "target_size": 1024
+}
