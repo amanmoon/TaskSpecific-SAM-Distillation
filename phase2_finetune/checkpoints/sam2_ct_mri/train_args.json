@@ -1,0 +1,26 @@
+{
+ "arch": "sam2",
+ "model_id": "facebook/sam2.1-hiera-large",
+ "data_root": "data/prepared",
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "output": "checkpoints/sam2_ct_mri",
+ "epochs": 4,
+ "batch_size": 2,
+ "grad_accum": 2,
+ "lr": 0.0001,
+ "train_encoder": false,
+ "encoder_lr": 1e-05,
+ "weight_decay": 0.0001,
+ "prompt": "mixed",
+ "num_points": 3,
+ "box_jitter": 0.1,
+ "max_train_slices": 25000,
+ "max_val_slices": 2000,
+ "workers": 2,
+ "device": "auto",
+ "amp": "auto",
+ "seed": 42
+}
