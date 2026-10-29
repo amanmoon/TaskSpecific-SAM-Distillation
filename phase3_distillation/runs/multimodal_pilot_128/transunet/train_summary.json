@@ -1,0 +1,14 @@
+{
+ "arch": "transunet",
+ "params": 3789489,
+ "best_val_score": 0.7425807803071678,
+ "best_step": 1500,
+ "iters": 1500,
+ "train_minutes": 31.07,
+ "wall_minutes": 32.46,
+ "sec_per_iter": 1.2427,
+ "modalities": [
+  "CT",
+  "MRI"
+ ]
+}

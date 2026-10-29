@@ -1,0 +1,14 @@
+{
+ "arch": "attention_unet",
+ "params": 2182789,
+ "best_val_score": 0.7518776523094315,
+ "best_step": 1500,
+ "iters": 1500,
+ "train_minutes": 31.54,
+ "wall_minutes": 32.92,
+ "sec_per_iter": 1.2615,
+ "modalities": [
+  "CT",
+  "MRI"
+ ]
+}

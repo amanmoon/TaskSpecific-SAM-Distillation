@@ -1,0 +1,14 @@
+{
+ "arch": "unet",
+ "params": 1942577,
+ "best_val_score": 0.9383602850790697,
+ "best_step": 1500,
+ "iters": 1500,
+ "train_minutes": 22.47,
+ "wall_minutes": 23.45,
+ "sec_per_iter": 0.8989,
+ "modalities": [
+  "CT"
+ ],
+ "resumed_from_step": null
+}

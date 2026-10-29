@@ -1,0 +1,14 @@
+{
+ "arch": "deeplabv3plus",
+ "params": 2726505,
+ "best_val_score": 0.8050668815494445,
+ "best_step": 1500,
+ "iters": 1500,
+ "train_minutes": 17.98,
+ "wall_minutes": 18.76,
+ "sec_per_iter": 0.7192,
+ "modalities": [
+  "CT",
+  "MRI"
+ ]
+}

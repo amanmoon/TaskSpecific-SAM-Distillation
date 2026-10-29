@@ -1,0 +1,16 @@
+{
+ "arch": "unetpp",
+ "params": 2291969,
+ "best_val_score": 0.8158394616080329,
+ "best_step": 1200,
+ "iters": 1500,
+ "train_minutes": 62.23,
+ "wall_minutes": 15.06,
+ "sec_per_iter": 2.4893,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "resumed_from_step": 1200,
+ "note": "Container restarted at step ~1260; resumed with full optimizer/scheduler state from step 1200."
+}

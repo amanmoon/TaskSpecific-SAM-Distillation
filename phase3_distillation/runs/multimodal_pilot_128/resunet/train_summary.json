@@ -1,0 +1,16 @@
+{
+ "arch": "resunet",
+ "params": 3994673,
+ "best_val_score": 0.7513886606496871,
+ "best_step": 1500,
+ "iters": 1500,
+ "train_minutes": 37.89,
+ "wall_minutes": 7.46,
+ "sec_per_iter": 1.5156,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "resumed_from_step": 1200,
+ "note": "Container restarted at step ~1450; resumed from the step-1200 weights with a re-initialised AdamW state (resume-with-optimizer support was added afterwards). Timing = 1200 steps x 1.54 s + resumed segment."
+}

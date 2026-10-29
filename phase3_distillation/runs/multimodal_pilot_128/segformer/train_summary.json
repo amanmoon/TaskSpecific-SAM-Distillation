@@ -1,0 +1,14 @@
+{
+ "arch": "segformer",
+ "params": 2279297,
+ "best_val_score": 0.5771541350079004,
+ "best_step": 1200,
+ "iters": 1500,
+ "train_minutes": 14.15,
+ "wall_minutes": 14.64,
+ "sec_per_iter": 0.5661,
+ "modalities": [
+  "CT",
+  "MRI"
+ ]
+}
