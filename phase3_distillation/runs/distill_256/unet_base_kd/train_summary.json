@@ -1,0 +1,24 @@
+{
+ "arch": "unet",
+ "params": 7763041,
+ "teacher_params_M": 216.92,
+ "compression": 27.9,
+ "best_val_score": 0.8616897715494563,
+ "best_step": 40000,
+ "iters": 40000,
+ "train_minutes": 78.46,
+ "wall_minutes": 82.07,
+ "sec_per_iter": 0.1177,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "distillation": {
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5,
+  "feat_weight": 0.0
+ }
+}
