@@ -1,0 +1,25 @@
+{
+ "arch": "unet_mhsa",
+ "method": "logit_kd",
+ "params": 11273796,
+ "teacher_params_M": 216.92,
+ "compression": 19.2,
+ "best_val_score": 0.8677491355496962,
+ "best_step": 38000,
+ "iters": 40000,
+ "train_minutes": 148.61,
+ "wall_minutes": 154.77,
+ "sec_per_iter": 0.2229,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "distillation": {
+  "method": "logit_kd",
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5
+ }
+}

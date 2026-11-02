@@ -1,0 +1,78 @@
+{
+ "cache_dir": "data/multimodal_cache_256",
+ "teacher_masks": "data/teacher_masks_256",
+ "teacher_features": null,
+ "out_dir": "runs/distill_256/resenc_unet__logit_kd",
+ "arch": "resenc_unet",
+ "model_size": "base",
+ "base_width": null,
+ "deep_supervision": true,
+ "context": 1,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "gt_weight": 0.5,
+ "kd_weight": 0.5,
+ "temperature": 2.0,
+ "kd_dice_weight": 1.0,
+ "min_teacher_dice": 0.5,
+ "kd_warmup_frac": 0.0,
+ "iters": 40000,
+ "batch_size": 32,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "warmup_frac": 0.05,
+ "ema": 0.0,
+ "pos_frac": 0.67,
+ "no_modality_balance": false,
+ "no_aug": false,
+ "aug_invert_p": 0.0,
+ "val_every": 2000,
+ "val_margin": 10,
+ "workers": 6,
+ "threads": null,
+ "device": "cuda",
+ "amp": "bf16",
+ "seed": 42,
+ "resume": true,
+ "in_ch": 3,
+ "img_size": 256,
+ "model_kwargs": {
+  "deep_supervision": true
+ },
+ "method": "logit_kd",
+ "method_config": {},
+ "display_name": "ResEnc U-Net (nnU-Net style) (SAM2-distilled, logit KD)",
+ "family": "CNN (residual, InstanceNorm), distilled from SAM2",
+ "teacher": "checkpoints/sam2_ct_mri/best",
+ "teacher_params_M": 216.92,
+ "teacher_norm": {
+  "ct_window": [
+   -125.0,
+   225.0
+  ],
+  "mri": "percentile",
+  "mri_window": [
+   -150.0,
+   250.0
+  ],
+  "mri_pct": [
+   0.5,
+   99.5
+  ]
+ },
+ "distillation": {
+  "method": "logit_kd",
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5
+ },
+ "n_train_cases": {
+  "CT": 253,
+  "MRI": 499
+ },
+ "n_val_cases": 107
+}
