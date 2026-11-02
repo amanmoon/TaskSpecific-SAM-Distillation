@@ -1,0 +1,117 @@
+{
+ "meta": {
+  "checkpoint": "checkpoints/sam2_ct_mri/best",
+  "split": "test",
+  "prompt": "GT box per kidney component",
+  "normalisation": "CT window [-125.0, 225.0] | MRI percentile [0.5, 99.5]",
+  "postprocess": false,
+  "input_size": 1024,
+  "params_M": 216.92,
+  "n_cases": 50,
+  "created": "2026-11-03 00:50:37"
+ },
+ "groups": {
+  "CT (all)": {
+   "dice": {
+    "mean": 0.9699,
+    "median": 0.9724,
+    "std": 0.0085,
+    "min": 0.946,
+    "n": 50
+   },
+   "iou": {
+    "mean": 0.9417,
+    "median": 0.9463,
+    "std": 0.0158,
+    "min": 0.8975,
+    "n": 50
+   },
+   "precision": {
+    "mean": 0.9704,
+    "median": 0.9725,
+    "std": 0.0144,
+    "min": 0.9362,
+    "n": 50
+   },
+   "recall": {
+    "mean": 0.9698,
+    "median": 0.9753,
+    "std": 0.019,
+    "min": 0.9094,
+    "n": 50
+   },
+   "hd95": {
+    "mean": 1.7514,
+    "median": 1.294,
+    "std": 1.3359,
+    "min": 0.773,
+    "n": 50
+   },
+   "assd": {
+    "mean": 0.3966,
+    "median": 0.3415,
+    "std": 0.2182,
+    "min": 0.165,
+    "n": 50
+   },
+   "slice_dice_mean": {
+    "mean": 0.9668,
+    "median": 0.9691,
+    "std": 0.0089,
+    "min": 0.9449,
+    "n": 50
+   }
+  },
+  "ALL": {
+   "dice": {
+    "mean": 0.9699,
+    "median": 0.9724,
+    "std": 0.0085,
+    "min": 0.946,
+    "n": 50
+   },
+   "iou": {
+    "mean": 0.9417,
+    "median": 0.9463,
+    "std": 0.0158,
+    "min": 0.8975,
+    "n": 50
+   },
+   "precision": {
+    "mean": 0.9704,
+    "median": 0.9725,
+    "std": 0.0144,
+    "min": 0.9362,
+    "n": 50
+   },
+   "recall": {
+    "mean": 0.9698,
+    "median": 0.9753,
+    "std": 0.019,
+    "min": 0.9094,
+    "n": 50
+   },
+   "hd95": {
+    "mean": 1.7514,
+    "median": 1.294,
+    "std": 1.3359,
+    "min": 0.773,
+    "n": 50
+   },
+   "assd": {
+    "mean": 0.3966,
+    "median": 0.3415,
+    "std": 0.2182,
+    "min": 0.165,
+    "n": 50
+   },
+   "slice_dice_mean": {
+    "mean": 0.9668,
+    "median": 0.9691,
+    "std": 0.0089,
+    "min": 0.9449,
+    "n": 50
+   }
+  }
+ }
+}
