@@ -1,0 +1,30 @@
+{
+ "arch": "unet",
+ "method": "cwd",
+ "params": 7763041,
+ "teacher_params_M": 216.92,
+ "compression": 27.9,
+ "best_val_score": 0.8693627751766029,
+ "best_step": 40000,
+ "iters": 40000,
+ "train_minutes": 93.95,
+ "wall_minutes": 97.91,
+ "sec_per_iter": 0.1409,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "distillation": {
+  "method": "cwd",
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5,
+  "cwd_tau": 4.0,
+  "cwd_logit_weight": 0.3,
+  "pixel_kd_weight": 1.0,
+  "feat_weight": 0.0,
+  "feat_tau": 4.0
+ }
+}

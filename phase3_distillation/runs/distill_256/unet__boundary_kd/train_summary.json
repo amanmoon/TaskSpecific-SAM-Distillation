@@ -1,0 +1,30 @@
+{
+ "arch": "unet",
+ "method": "boundary_kd",
+ "params": 7763041,
+ "teacher_params_M": 216.92,
+ "compression": 27.9,
+ "best_val_score": 0.8677410692799709,
+ "best_step": 40000,
+ "iters": 40000,
+ "train_minutes": 79.33,
+ "wall_minutes": 82.9,
+ "sec_per_iter": 0.119,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "distillation": {
+  "method": "boundary_kd",
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5,
+  "edge_width": 3,
+  "edge_boost": 4.0,
+  "entropy_boost": 2.0,
+  "edge_dice_weight": 1.0,
+  "edge_source": "union"
+ }
+}

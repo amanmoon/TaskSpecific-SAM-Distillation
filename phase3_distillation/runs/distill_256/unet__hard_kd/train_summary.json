@@ -1,0 +1,31 @@
+{
+ "arch": "unet",
+ "method": "hard_kd",
+ "params": 7763041,
+ "teacher_params_M": 216.92,
+ "compression": 27.9,
+ "best_val_score": 0.8670799111771946,
+ "best_step": 38000,
+ "iters": 40000,
+ "train_minutes": 82.17,
+ "wall_minutes": 85.85,
+ "sec_per_iter": 0.1233,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "distillation": {
+  "method": "hard_kd",
+  "gt_weight": 0.5,
+  "kd_weight": 0.5,
+  "temperature": 2.0,
+  "kd_dice_weight": 1.0,
+  "min_teacher_dice": 0.5,
+  "ohem_frac": 0.1,
+  "ohem_thresh": 0.3,
+  "hard_ema": 0.7,
+  "hard_power": 1.0,
+  "hard_clip": 5.0,
+  "hard_start_frac": 0.1
+ }
+}
