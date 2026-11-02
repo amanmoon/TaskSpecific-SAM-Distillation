@@ -1,0 +1,38 @@
+{
+ "cache_dir": "data/multimodal_cache_256",
+ "arch": "unet",
+ "model_size": "base",
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "context": 1,
+ "iters": 40000,
+ "batch_size": 32,
+ "lr": 0.001,
+ "weight_decay": 0.0001,
+ "warmup_frac": 0.05,
+ "pos_frac": 0.67,
+ "no_modality_balance": false,
+ "no_aug": false,
+ "aug_invert_p": 0.0,
+ "val_every": 2000,
+ "val_margin": 10,
+ "patch_depth": 32,
+ "workers": 6,
+ "threads": null,
+ "device": "cuda",
+ "amp": "bf16",
+ "seed": 42,
+ "out_dir": "runs/scratch_256/unet_scratch",
+ "resume": true,
+ "in_ch": 3,
+ "img_size": 256,
+ "n_train_cases": {
+  "CT": 253,
+  "MRI": 499
+ },
+ "n_val_cases": 107,
+ "display_name": "U-Net (scratch, no distillation)",
+ "family": "CNN, trained on ground truth only"
+}

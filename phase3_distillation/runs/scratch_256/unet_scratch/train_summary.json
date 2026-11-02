@@ -1,0 +1,15 @@
+{
+ "arch": "unet",
+ "params": 7763041,
+ "best_val_score": 0.8524572655381518,
+ "best_step": 40000,
+ "iters": 40000,
+ "train_minutes": 82.91,
+ "wall_minutes": 86.64,
+ "sec_per_iter": 0.1244,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "resumed_from_step": null
+}
