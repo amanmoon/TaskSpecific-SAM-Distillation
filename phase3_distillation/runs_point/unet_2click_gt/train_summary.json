@@ -1,0 +1,29 @@
+{
+ "arch": "unet",
+ "prompt": "one click per kidney",
+ "plane": "axial",
+ "training": "ground truth only",
+ "params": 7762753,
+ "best_val_score": 0.913971194990838,
+ "best_step": 30000,
+ "iters": 40000,
+ "train_minutes": 115.44,
+ "wall_minutes": 117.91,
+ "sec_per_iter": 0.1732,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "test": {
+  "CT": {
+   "centre_clicks_dice": 0.9600447263023076,
+   "random_clicks_dice": 0.9583569668933379,
+   "one_kidney_clicked_dice": 0.9655225870692437
+  },
+  "MRI": {
+   "centre_clicks_dice": 0.8812233818618855,
+   "random_clicks_dice": 0.863998592040623,
+   "one_kidney_clicked_dice": 0.8927493260713876
+  }
+ }
+}
