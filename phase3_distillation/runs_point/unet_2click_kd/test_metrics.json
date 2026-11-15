@@ -1,0 +1,21 @@
+{
+ "CT": 0.9545821488204418,
+ "CT_n_slices": 3311,
+ "CT_case_mean": 0.9551591792652306,
+ "CT_random": 0.9520716053752891,
+ "CT_single": 0.9601874741067434,
+ "MRI": 0.8614992018618933,
+ "MRI_n_slices": 3196,
+ "MRI_case_mean": 0.8594262343368521,
+ "MRI_random": 0.8405648215774089,
+ "MRI_single": 0.8731172538591356,
+ "score": 0.9080406753411676,
+ "checkpoint_step": 20000,
+ "n_test_cases": {
+  "CT": 71,
+  "MRI": 94
+ },
+ "plane": "axial",
+ "grid": "256 px cache grid",
+ "seconds": 79.3
+}
