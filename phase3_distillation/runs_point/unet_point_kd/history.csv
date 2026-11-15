@@ -1,0 +1,1 @@
+step,train_loss,gt_loss,kd_kl,kd_dice,kd_frac,pos_click_frac,lr,val_ct_dice,val_mri_dice,val_score,elapsed_min
