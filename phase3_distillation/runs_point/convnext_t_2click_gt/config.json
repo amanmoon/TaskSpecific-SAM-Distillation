@@ -1,0 +1,87 @@
+{
+ "cache_dir": "../data/multimodal_cache_256",
+ "out_dir": "runs_point/convnext_t_2click_gt",
+ "eval_only": false,
+ "encoder": "convnext_tiny",
+ "no_pretrained": false,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "click_sigma": 5.0,
+ "side_gap": 8,
+ "min_area": 16,
+ "one_click_p": 0.2,
+ "neg_click_p": 0.0,
+ "pos_frac": 1.0,
+ "uniform_click_p": 0.6,
+ "click_margin": 1.0,
+ "neg_margin": 8.0,
+ "mri_frac": 0.6,
+ "no_aug": false,
+ "curve_p": 0.5,
+ "bias_p": 0.3,
+ "lowres_p": 0.25,
+ "ct_aug_scale": 0.2,
+ "iters": 40000,
+ "batch_size": 32,
+ "lr": 0.0005,
+ "encoder_lr_mult": 0.2,
+ "weight_decay": 0.05,
+ "warmup_frac": 0.05,
+ "ema": 0.999,
+ "val_every": 2000,
+ "val_stride": 2,
+ "test_random_clicks": 3,
+ "workers": 6,
+ "threads": null,
+ "device": "cuda",
+ "amp": "bf16",
+ "seed": 42,
+ "resume": false,
+ "arch": "click_unet_convnext_tiny",
+ "model_module": "train_point_prompt_large",
+ "in_ch": 2,
+ "context": 0,
+ "img_size": 256,
+ "model_size": null,
+ "model_kwargs": {},
+ "prompt": "point",
+ "max_clicks": 2,
+ "plane": "axial",
+ "slice_axis": 2,
+ "params": 32243073,
+ "pretrained": true,
+ "inference": {
+  "tta": true,
+  "keep_clicked": true
+ },
+ "input_channels": [
+  "image",
+  "max of one Gaussian per click (sigma 5.0 px)"
+ ],
+ "click_order": "(row, col) on the S x S slice = (canonical x, canonical y) after centre-pad + resize",
+ "preprocessing": {
+  "ct_window": [
+   -200.0,
+   300.0
+  ],
+  "mri_percentiles": [
+   0.5,
+   99.5
+  ],
+  "note": "multimodal_seg.data.normalize -> square_resize -> uint8, as the cache"
+ },
+ "display_name": "Click U-Net (convnext_tiny, ImageNet)",
+ "family": "CNN encoder-decoder, click prompts, trained on ground truth",
+ "teacher": null,
+ "training": "ground truth only (BCE + per-slice Dice), EMA",
+ "n_train_cases": {
+  "CT": 253,
+  "MRI": 320
+ },
+ "n_val_cases": {
+  "CT": 36,
+  "MRI": 44
+ }
+}

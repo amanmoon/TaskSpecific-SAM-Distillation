@@ -1,0 +1,57 @@
+{
+ "arch": "click_unet_convnext_tiny",
+ "encoder": "convnext_tiny",
+ "pretrained": true,
+ "prompt": "one click per kidney",
+ "plane": "axial",
+ "training": "ground truth only",
+ "params": 32243073,
+ "best_val_score": 0.9249566368846228,
+ "best_step": 10000,
+ "iters": 40000,
+ "train_minutes": 199.2,
+ "wall_minutes": 202.56,
+ "sec_per_iter": 0.2988,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "test": {
+  "raw": {
+   "CT": {
+    "centre_clicks_dice": 0.9671977312244748,
+    "random_clicks_dice": 0.9662379476935096,
+    "one_kidney_clicked_dice": 0.9679418983559951
+   },
+   "MRI": {
+    "centre_clicks_dice": 0.8853310322120505,
+    "random_clicks_dice": 0.8792095154612739,
+    "one_kidney_clicked_dice": 0.9034342312725647
+   }
+  },
+  "tta": {
+   "CT": {
+    "centre_clicks_dice": 0.9673109754969412,
+    "random_clicks_dice": 0.9661584599371915,
+    "one_kidney_clicked_dice": 0.9681907786035291
+   },
+   "MRI": {
+    "centre_clicks_dice": 0.8860763576257299,
+    "random_clicks_dice": 0.8786131691111455,
+    "one_kidney_clicked_dice": 0.9035464875023602
+   }
+  },
+  "tta_keep_clicked": {
+   "CT": {
+    "centre_clicks_dice": 0.9672151187975769,
+    "random_clicks_dice": 0.9655018792458175,
+    "one_kidney_clicked_dice": 0.9680762543543612
+   },
+   "MRI": {
+    "centre_clicks_dice": 0.885895711401175,
+    "random_clicks_dice": 0.8778093730876947,
+    "one_kidney_clicked_dice": 0.9032018714923863
+   }
+  }
+ }
+}
