@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kidney segmentation demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --chrome: #262b31;
+  --raised: #30363d;
+  --line: #3c434b;
+  --well: #000;
+  --text: #e8eaed;
+  --muted: #9ea7b0;
+  --gold: #ffb000;      /* predictions, primary action */
+  --cyan: #6fe3ff;      /* ground truth, missed kidney */
+  --magenta: #ef4f8a;   /* false positive */
+  --danger: #ff7b72;
+  --radius: 5px;
+  --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--chrome); color: var(--text); font: 14px/1.45 var(--font);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+.top {
+  height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand svg { flex: none; }
+.brand h1 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: 0.005em; }
+.brand p { margin: 0; color: var(--muted); font-size: 13px; }
+.device { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.device i { width: 8px; height: 8px; border-radius: 50%; background: #5fd38d; display: inline-block; }
+.device.cpu i { background: var(--gold); }
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: 330px 1fr; height: calc(100% - 48px); }
+.side { border-right: 1px solid var(--line); overflow-y: auto; padding: 4px 0 24px; }
+.block { padding: 14px 16px 16px; border-bottom: 1px solid var(--line); }
+.block:last-child { border-bottom: 0; }
+.block h2 { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
+.hint { color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
+
+.drop {
+  display: block; border: 1.5px dashed #59626c; border-radius: var(--radius); padding: 14px 12px;
+  text-align: center; cursor: pointer; color: var(--muted); transition: border-color .15s, background .15s;
+}
+.drop strong { color: var(--text); font-weight: 500; }
+.drop:hover, .drop.over { border-color: var(--gold); background: rgba(255, 176, 0, .06); }
+.drop input { display: none; }
+
+.field { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin-top: 10px; }
+.field > span { color: var(--muted); font-size: 13px; }
+select {
+  width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 6px 8px; min-width: 0;
+}
+.scaninfo { margin-top: 12px; font-size: 13px; color: var(--muted); display: none; }
+.scaninfo.on { display: block; }
+.scaninfo b { color: var(--text); font-weight: 500; word-break: break-all; }
+.scaninfo dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; }
+.scaninfo dt { color: var(--muted); }
+.scaninfo dd { margin: 0; color: var(--text); }
+.linkbtn {
+  background: none; border: 0; padding: 0; color: var(--cyan); cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; font-size: 13px; margin-top: 10px;
+}
+.linkbtn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+
+/* ---------- model list ---------- */
+.group { margin-top: 12px; }
+.group:first-of-type { margin-top: 2px; }
+.group h3 { font-size: 12.5px; font-weight: 500; color: var(--muted); margin: 0 0 4px; }
+.model {
+  display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; padding: 7px 8px; margin: 0 -8px;
+  border-radius: var(--radius); cursor: pointer;
+}
+.model:hover { background: var(--raised); }
+.model input { margin: 3px 0 0; accent-color: var(--gold); width: 15px; height: 15px; }
+.model .name { font-weight: 500; line-height: 1.3; }
+.model .meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12.5px; color: var(--muted); }
+.model .meta b { color: var(--text); font-weight: 500; }
+.model .chip { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: 0; }
+.group .ghint { color: var(--muted); font-size: 12.5px; margin: -2px 0 4px; }
+
+/* ---------- click prompts ---------- */
+.clickstat { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.clickstat b { color: var(--text); font-weight: 500; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.wide { width: 100%; justify-content: center; margin-top: 8px; }
+
+/* ---------- display controls ---------- */
+.ctl { margin-top: 12px; }
+.ctl:first-of-type { margin-top: 0; }
+.ctl label.top-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.ctl label.top-label b { color: var(--text); font-weight: 500; }
+input[type=range] { width: 100%; accent-color: var(--gold); }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.check input { accent-color: var(--gold); margin-top: 3px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg button {
+  background: transparent; border: 0; padding: 5px 10px; cursor: pointer; color: var(--muted); font-size: 13px;
+  border-right: 1px solid var(--line); position: relative;
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed=true] { background: var(--raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.seg button .dot { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+
+/* ---------- viewer ---------- */
+.viewer { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; min-height: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+.toolbar .spacer { flex: 1; }
+.btn {
+  background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 10px;
+  cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover:not(:disabled) { border-color: #5a636d; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.icon { padding: 5px 8px; }
+.legend { display: none; gap: 14px; font-size: 12.5px; color: var(--muted); }
+.legend.on { display: flex; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+
+.panels { position: relative; display: grid; gap: 1px; background: var(--line); min-height: 0; overflow: hidden; }
+.panel {
+  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  margin: 0; background: var(--well); min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size;
+}
+.ph {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #15181c; min-height: 34px;
+  border-top: 2px solid var(--c, transparent);
+}
+.ph .pname { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.ph .pgroup { color: var(--muted); font-size: 12px; white-space: nowrap; flex: none; }
+.ph .pstats { margin-left: auto; display: flex; gap: 12px; color: var(--muted); font-size: 12.5px; white-space: nowrap; flex: none; }
+@container (max-width: 640px) { .ph .pgroup { display: none; } }
+@container (max-width: 520px) { .ph .pstats .opt { display: none; } }
+@container (max-width: 340px) { .ph .pstats .opt2 { display: none; } }
+.ph .pstats b { color: var(--text); font-weight: 700; }
+.ph .pstats .dice b { color: var(--c, var(--text)); font-size: 14px; }
+.ph .pacts { display: flex; gap: 2px; }
+.ph .pacts button { background: none; border: 0; color: var(--muted); padding: 2px 4px; cursor: pointer; border-radius: 3px; display: grid; place-items: center; }
+.ph .pacts button:hover { color: var(--text); background: var(--raised); }
+.well { position: relative; min-height: 0; overflow: hidden; cursor: crosshair; touch-action: none; }
+.well canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.well.grab { cursor: grabbing; }
+.pprog { position: absolute; left: 0; right: 0; top: 0; padding: 10px 12px; background: linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0)); font-size: 13px; display: none; }
+.pprog.on { display: block; }
+.pprog .bar { height: 3px; background: rgba(255,255,255,.15); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.pprog .bar i { display: block; height: 100%; width: 0; background: var(--c, var(--gold)); transition: width .2s; }
+.pprog.err { color: var(--danger); }
+
+.empty {
+  position: absolute; inset: 0; display: grid; place-items: center; background: var(--well); text-align: center; padding: 24px;
+}
+.empty .inner { max-width: 460px; }
+.empty h2 { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+.empty p { color: var(--muted); margin: 0 0 18px; }
+.empty .quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.empty .loading { display: none; }
+.empty.busy .idle { display: none; }
+.empty.busy .loading { display: block; }
+.loading .bar { width: 280px; height: 4px; background: var(--raised); border-radius: 2px; margin: 14px auto 0; overflow: hidden; }
+.loading .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+.primary { background: var(--gold); color: #1d1600; border: 0; font-weight: 700; padding: 8px 16px; border-radius: var(--radius); cursor: pointer; }
+.primary:hover { filter: brightness(1.08); }
+
+/* ---------- slice navigator ---------- */
+.nav { border-top: 1px solid var(--line); padding: 8px 14px 10px; }
+.profile { display: block; width: 100%; height: 64px; cursor: pointer; touch-action: none; }
+.navrow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin-top: 6px; }
+.navrow .label { min-width: 190px; text-align: right; color: var(--muted); font-size: 13px; }
+.navrow .label b { color: var(--text); font-weight: 700; font-size: 15px; }
+.status { color: var(--muted); font-size: 12.5px; margin-top: 4px; min-height: 18px; display: flex; gap: 14px; flex-wrap: wrap; }
+.status .keys { margin-left: auto; }
+kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: var(--text); }
+
+.toast {
+  position: fixed; left: 50%; top: 58px; transform: translateX(-50%) translateY(-12px); opacity: 0; pointer-events: none;
+  background: #3a1f22; border: 1px solid #7a3a3f; color: #ffd9d6; padding: 10px 14px; border-radius: var(--radius);
+  max-width: 560px; transition: opacity .2s, transform .2s; z-index: 10;
+}
+.toast.on { opacity: 1; transform: translateX(-50%); }
+.toast.info { background: #22303a; border-color: #3d5566; color: var(--text); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .viewer { height: 92vh; }
+  .navrow .label { min-width: 0; }
+  .status .keys { display: none; }
+  .brand p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true">
+      <path d="M13.5 2.2c4.6.9 7.3 5.6 6.9 11.1-.4 6-4 10.6-8.6 10.4-3.1-.1-4.4-2.6-3.6-5.2.6-1.9 2.1-2.7 2.1-5 0-2.2-1.6-3-2.6-4.6C6.4 6.1 8.6 1.3 13.5 2.2Z" fill="none" stroke="#ffb000" stroke-width="1.8"/>
+      <path d="M2 13.5c2.3-.4 4.1.4 5.4 1.7" fill="none" stroke="#6fe3ff" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <h1>Kidney segmentation</h1>
+    <p>CT and MRI with SAM2-distilled students</p>
+  </div>
+  <div class="device" id="device"><i></i><span>Connecting…</span></div>
+</header>
+
+<main class="layout">
+  <aside class="side">
+    <section class="block">
+      <h2>Scan</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".nii,.gz,.nii.gz">
+        <strong>Drop a .nii or .nii.gz scan</strong><br>or click to browse
+      </label>
+      <div class="field"><span>Modality</span>
+        <select id="modality">
+          <option value="auto">Detect automatically</option>
+          <option value="CT">CT</option>
+          <option value="MRI">MRI</option>
+        </select>
+      </div>
+      <div class="field"><span>Test case</span>
+        <select id="example"><option value="">Pick a held-out case…</option></select>
+      </div>
+      <div class="scaninfo" id="scaninfo"></div>
+      <button class="linkbtn" id="gtBtn" disabled title="One NIfTI on the same grid as the scan, or several (e.g. left and right kidney) to combine">Add a ground-truth mask to score the models</button>
+      <input type="file" id="gtFile" accept=".nii,.gz,.nii.gz" multiple hidden>
+    </section>
+
+    <section class="block">
+      <h2>Models</h2>
+      <p class="hint">Tick a model to run it on the scan. Each model gets its own panel, and all panels scroll together.</p>
+      <div id="models"></div>
+    </section>
+
+    <section class="block" id="clickBlock" hidden>
+      <h2>Click prompts</h2>
+      <p class="hint">Click models segment one axial slice from one click per kidney. Tick one, then click the middle of each kidney on an axial slice. Click a marker to remove it; another click moves the nearer marker.</p>
+      <div class="clickstat" id="clickStat">No clicks yet</div>
+      <div class="btnrow">
+        <button class="btn" id="clearSlice" disabled title="Remove the clicks on this slice (C)">Clear this slice</button>
+        <button class="btn" id="clearAll" disabled title="Remove every click on this scan">Clear all</button>
+      </div>
+      <button class="btn wide" id="oracleBtn" disabled title="Needs a ground-truth mask and a ticked click model">Click every kidney slice from the ground truth</button>
+    </section>
+
+    <section class="block">
+      <h2>Prediction display</h2>
+      <div class="ctl">
+        <label class="top-label" for="thr">Probability threshold <b id="thrVal">0.50</b></label>
+        <input type="range" id="thr" min="0.05" max="0.95" step="0.05" value="0.5">
+      </div>
+      <div class="ctl">
+        <label class="check"><input type="checkbox" id="pp" checked><span>Keep only the kidney components: the two largest in 3D, or for click models the clicked ones</span></label>
+      </div>
+      <div class="ctl">
+        <label class="top-label">Overlay</label>
+        <div class="seg" id="modeSeg" role="group" aria-label="Overlay style">
+          <button data-mode="fill" aria-pressed="true">Fill</button>
+          <button data-mode="outline" aria-pressed="false">Outline</button>
+          <button data-mode="prob" aria-pressed="false">Probability</button>
+          <button data-mode="errors" aria-pressed="false" disabled title="Needs a ground-truth mask">Errors</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label class="top-label" for="opacity">Overlay opacity <b id="opVal">45%</b></label>
+        <input type="range" id="opacity" min="0.1" max="1" step="0.05" value="0.45">
+      </div>
+      <div class="ctl">
+        <label class="check"><input type="checkbox" id="gtLine" checked><span>Draw the ground-truth outline on every panel</span></label>
+      </div>
+    </section>
+  </aside>
+
+  <section class="viewer">
+    <div class="toolbar">
+      <div class="seg" id="planeSeg" role="group" aria-label="Slice plane">
+        <button data-plane="axial" aria-pressed="true">Axial</button>
+        <button data-plane="coronal" aria-pressed="false">Coronal</button>
+        <button data-plane="sagittal" aria-pressed="false">Sagittal</button>
+      </div>
+      <button class="btn" id="kidneyBtn" disabled title="Jump to the slice with the most predicted kidney">Go to kidneys</button>
+      <div class="legend" id="legendErr">
+        <span style="--c: var(--gold)">Correct</span>
+        <span style="--c: var(--magenta)">Extra (false positive)</span>
+        <span style="--c: var(--cyan)">Missed (false negative)</span>
+      </div>
+      <div class="legend" id="legendGt"><span style="--c: var(--cyan)">Ground truth</span></div>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="Zoom">
+        <button id="zoomOut" title="Zoom out (-)" aria-label="Zoom out">−</button>
+        <button id="zoomFit" title="Fit (0)">Fit</button>
+        <button id="zoomIn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div class="panels" id="panels">
+      <div class="empty" id="empty">
+        <div class="inner">
+          <div class="idle">
+            <h2>Drop a CT or MRI scan here</h2>
+            <p>The selected models segment both kidneys in every slice. Scroll one panel and the others follow.</p>
+            <button class="primary" id="browse">Choose a NIfTI file</button>
+            <div class="quick" id="quick"></div>
+          </div>
+          <div class="loading">
+            <h2 id="loadTitle">Loading scan</h2>
+            <p id="loadMsg">Uploading</p>
+            <div class="bar"><i id="loadBar"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <canvas class="profile" id="profile" aria-label="Predicted kidney area per slice. Click to jump."></canvas>
+      <div class="navrow">
+        <button class="btn icon" id="play" title="Play through the slices (space)" aria-label="Play" disabled>
+          <svg width="12" height="12" viewBox="0 0 12 12" id="playIcon"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>
+        </button>
+        <input type="range" id="slice" min="0" max="0" value="0" disabled aria-label="Slice">
+        <div class="label" id="sliceLabel">No scan loaded</div>
+      </div>
+      <div class="status">
+        <span id="readout"></span>
+        <span class="keys"><kbd>Wheel</kbd> or <kbd>↑</kbd><kbd>↓</kbd> slices, <kbd>Ctrl</kbd>+wheel zoom, drag to pan, <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> planes, <kbd>Space</kbd> play</span>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ constants
+const COLORS = ["#ffb000", "#a98bff", "#ff7a50", "#5fd38d", "#f78fd0", "#7fb6ff"];
+const GT_RGB = [111, 227, 255], FP_RGB = [239, 79, 138], TP_RGB = [255, 176, 0];
+// Canonical RAS volume shown in radiological convention (patient right on screen left).
+// w/h: which volume axis runs along the panel's width/height; flipped so that
+// anterior / superior are at the top and the patient's right is on the left.
+const PLANES = {
+  axial:    { axis: 2, w: 0, h: 1, edges: ["R", "L", "A", "P"] },
+  coronal:  { axis: 1, w: 0, h: 2, edges: ["R", "L", "S", "I"] },
+  sagittal: { axis: 0, w: 1, h: 2, edges: ["A", "P", "S", "I"] },
+};
+const PLANE_OF_AXIS = { 0: "sagittal", 1: "coronal", 2: "axial" };
+const HEAT = (() => {  // dark violet -> magenta -> gold -> pale yellow
+  const stops = [[0, [40, 10, 90]], [0.35, [180, 40, 130]], [0.7, [255, 150, 20]], [1, [255, 245, 170]]];
+  const lut = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255; let k = 0;
+    while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], f = (t - t0) / (t1 - t0);
+    for (let j = 0; j < 3; j++) lut[i * 3 + j] = Math.round(c0[j] + (c1[j] - c0[j]) * f);
+  }
+  return lut;
+})();
+
+// ------------------------------------------------------------------ state
+const S = {
+  info: null, runs: {}, vol: null, img: null, gt: null, gtProfiles: null,
+  dims: [1, 1, 1], sp: [1, 1, 1],
+  plane: "axial", slice: { axial: 0, coronal: 0, sagittal: 0 },
+  zoom: 1, pan: [0, 0],
+  selected: [], results: {}, colors: {},
+  thr: 0.5, previewCut: null, pp: true, mode: "fill", opacity: 0.45, gtLine: true,
+  hover: null, userScrolled: false, playing: null, maskVersion: 0,
+  clicks: {},            // native axial slice z -> [[x, y], ...] canonical voxel coordinates, shared by all click models
+  clickHint: false, clickWarned: false,
+};
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fmt = (v, d = 3) => (v == null || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ------------------------------------------------------------------ api
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    let m = r.statusText;
+    try { m = (await r.json()).error || m; } catch (_) { /* not json */ }
+    throw new Error(m);
+  }
+  return r;
+}
+async function bin(path) { return new Uint8Array(await (await api(path)).arrayBuffer()); }
+async function pollJob(job, onProgress) {
+  for (;;) {
+    if (job.state === "done") return job.result;
+    if (job.state === "error") throw new Error(job.error);
+    if (onProgress) onProgress(job);
+    await sleep(job.kind === "run" ? 150 : 300);
+    job = await (await api("/api/job?id=" + job.id)).json();
+  }
+}
+function upload(url, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => {
+      let body = null; try { body = JSON.parse(x.responseText); } catch (_) { /* ignore */ }
+      if (x.status >= 200 && x.status < 300) resolve(body);
+      else reject(new Error((body && body.error) || x.statusText || "Upload failed"));
+    };
+    x.onerror = () => reject(new Error("The upload failed. Is the demo server still running?"));
+    x.send(file);
+  });
+}
+let toastTimer = null;
+function toast(msg, kind = "error") {
+  const t = $("toast");
+  t.textContent = msg; t.className = "toast on" + (kind === "info" ? " info" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), kind === "info" ? 3500 : 7000);
+}
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  try {
+    S.info = await (await api("/api/info")).json();
+  } catch (e) {
+    $("device").querySelector("span").textContent = "Server not reachable";
+    toast("Can't reach the demo server: " + e.message);
+    return;
+  }
+  const dev = $("device");
+  dev.querySelector("span").textContent = S.info.device;
+  if (S.info.device_type === "cpu") dev.classList.add("cpu");
+  for (const r of S.info.runs) S.runs[r.id] = r;
+  // default selection: best benchmarked prompt-free model (click models wait for clicks)
+  const free = S.info.runs.filter((r) => r.kind !== "click");
+  const ranked = free.filter((r) => r.metrics && r.metrics.mean_dice != null)
+    .sort((a, b) => b.metrics.mean_dice - a.metrics.mean_dice);
+  const first = ranked[0] || free[0];
+  if (first) select(first.id, true);
+  $("clickBlock").hidden = !S.info.runs.some((r) => r.kind === "click");
+  buildModelList();
+  buildExamples();
+  updateClickUI();
+}
+
+function buildModelList() {
+  const box = $("models");
+  if (!S.info.runs.length) {
+    box.innerHTML = '<p class="hint">No trained models found. The server looks for runs/&lt;group&gt;/&lt;run&gt;/config.json with best.pt next to it.</p>';
+    return;
+  }
+  const groups = {};
+  for (const r of S.info.runs) (groups[r.group] = groups[r.group] || []).push(r);
+  const score = (r) => (r.metrics && r.metrics.mean_dice != null ? r.metrics.mean_dice : -1);
+  const clickGroup = (g) => groups[g].every((r) => r.kind === "click");
+  // prompt-free groups first (best first), click-prompted groups last: they need clicks to show anything
+  const order = Object.keys(groups).sort((a, b) => (clickGroup(a) - clickGroup(b)) ||
+    (Math.max(...groups[b].map(score)) - Math.max(...groups[a].map(score))));
+  box.innerHTML = "";
+  for (const g of order) {
+    const div = document.createElement("div");
+    div.className = "group";
+    div.innerHTML = clickGroup(g)
+      ? `<h3>${esc(g)} · one click per kidney</h3><p class="ghint">Segments the axial slice you click on</p>`
+      : `<h3>${esc(g)}</h3>`;
+    for (const r of groups[g].sort((a, b) => score(b) - score(a))) {
+      const m = r.metrics;
+      const meta = [];
+      const click = r.kind === "click";
+      const src = m ? (click ? `3D test Dice with one centre click per kidney on every kidney slice, from ${m.source}` : `Test-set Dice from ${m.source}`) : "";
+      if (r.params_m != null) meta.push(`<span><b>${r.params_m.toFixed(2)}</b> M params</span>`);
+      meta.push(`<span>${r.img_size} px${click ? ", axial" : ""}</span>`);
+      if (m && m.ct_dice != null) meta.push(`<span title="${esc(src)}">CT <b>${fmt(m.ct_dice)}</b></span>`);
+      if (m && m.mri_dice != null) meta.push(`<span title="${esc(src)}">MRI <b>${fmt(m.mri_dice)}</b></span>`);
+      const lab = document.createElement("label");
+      lab.className = "model";
+      lab.title = `${r.family || r.arch}\n${click ? "" : "runs/"}${r.id}`;
+      lab.innerHTML = `<input type="checkbox" data-rid="${esc(r.id)}" ${S.selected.includes(r.id) ? "checked" : ""}>
+        <span class="name"><span class="chip" style="background:${S.colors[r.id] || "transparent"}"></span>${esc(r.name)}</span>
+        <span class="meta">${meta.join("")}</span>`;
+      lab.querySelector("input").addEventListener("change", (e) => select(r.id, e.target.checked));
+      div.appendChild(lab);
+    }
+    box.appendChild(div);
+  }
+}
+function refreshChips() {
+  document.querySelectorAll("#models .model").forEach((el) => {
+    const rid = el.querySelector("input").dataset.rid;
+    el.querySelector(".chip").style.background = S.colors[rid] || "transparent";
+    el.querySelector("input").checked = S.selected.includes(rid);
+  });
+}
+
+function buildExamples() {
+  const sel = $("example");
+  const ex = S.info.examples;
+  if (!ex.length) {
+    sel.innerHTML = '<option value="">No local test cases found</option>';
+    sel.disabled = true;
+  }
+  const byMod = { CT: [], MRI: [] };
+  for (const e of ex) (byMod[e.modality] = byMod[e.modality] || []).push(e);
+  for (const [mod, list] of Object.entries(byMod)) {
+    if (!list.length) continue;
+    const og = document.createElement("optgroup");
+    og.label = `${mod} (${list.length} test cases)`;
+    for (const e of list) {
+      const o = document.createElement("option");
+      o.value = e.id;
+      o.textContent = `${e.case_id}, ${e.n_slices} ${e.plane} slices`;
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+  // quick picks in the empty state: two smallest of each modality
+  const quick = $("quick");
+  for (const mod of ["CT", "MRI"]) {
+    const list = (byMod[mod] || []).slice().sort((a, b) => a.shape.reduce((x, y) => x * y, 1) - b.shape.reduce((x, y) => x * y, 1));
+    for (const e of list.slice(0, 2)) {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = `${mod} ${e.case_id}`;
+      b.title = `Held-out ${mod} test case with ground truth (${e.plane}, ${e.n_slices} slices)`;
+      b.onclick = () => { sel.value = e.id; loadExample(e.id); };
+      quick.appendChild(b);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ selection / runs
+function select(rid, on) {
+  if (on && !S.selected.includes(rid)) {
+    S.selected.push(rid);
+    if (!S.colors[rid]) {
+      const used = new Set(Object.values(S.colors));
+      S.colors[rid] = COLORS.find((c) => !used.has(c)) || COLORS[S.selected.length % COLORS.length];
+    }
+    if (S.vol) {
+      const r = S.results[rid];
+      if (isClick(rid)) { if (!r) initClick(rid); else resyncClick(rid); }
+      else if (!r || r.state === "error") runModel(rid);
+    }
+  } else if (!on) {
+    S.selected = S.selected.filter((x) => x !== rid);
+    delete S.colors[rid];
+  }
+  refreshChips();
+  updateClickUI();
+  if (S.vol) { buildPanels(); renderAll(); }
+}
+function startModel(rid) { if (isClick(rid)) initClick(rid); else runModel(rid); }
+
+async function runModel(rid) {
+  const vid = S.vol.vid;
+  const r = (S.results[rid] = { state: "running", progress: 0, message: "Queued" });
+  buildPanels(); renderAll();
+  try {
+    const job = await (await api(`/api/run?vid=${vid}&rid=${encodeURIComponent(rid)}`, { method: "POST" })).json();
+    const res = await pollJob(job, (j) => { r.progress = j.progress; r.message = j.message; updateProgress(rid); });
+    if (!S.vol || S.vol.vid !== vid) return;
+    r.seconds = res.seconds; r.msPerSlice = res.ms_per_slice;
+    if (res.params_m != null && S.runs[rid] && S.runs[rid].params_m == null) { S.runs[rid].params_m = res.params_m; buildModelList(); }
+    r.message = "Fetching prediction"; updateProgress(rid);
+    r.prob = await bin(`/api/result/prob?vid=${vid}&rid=${encodeURIComponent(rid)}`);
+    for (let tries = 0; !r.mask && tries < 5; tries++) {   // retry if the threshold moved meanwhile
+      await fetchMask(rid, S.maskVersion);
+      if (!S.vol || S.vol.vid !== vid) return;
+    }
+    r.state = "done";
+    if (!S.userScrolled) goToKidneys(false);
+  } catch (e) {
+    if (!S.vol || S.vol.vid !== vid) return;
+    r.state = "error"; r.message = e.message;
+    toast(`${S.runs[rid] ? S.runs[rid].name : rid}: ${e.message}`);
+  }
+  buildPanels(); renderAll();
+}
+
+async function fetchMask(rid, version) {
+  const r = S.results[rid];
+  const vid = S.vol.vid;
+  const resp = await api(`/api/result/mask?vid=${vid}&rid=${encodeURIComponent(rid)}&thr=${S.thr}&pp=${S.pp ? 1 : 0}`);
+  const stats = JSON.parse(resp.headers.get("X-Stats") || "{}");
+  const mask = new Uint8Array(await resp.arrayBuffer());
+  if (version !== S.maskVersion || !S.vol || S.vol.vid !== vid) return false;  // a newer setting won
+  r.mask = mask; r.stats = stats; r.profiles = profiles(mask);
+  return true;
+}
+
+async function refreshMasks() {
+  const v = ++S.maskVersion;
+  const done = S.selected.filter((rid) => S.results[rid] && S.results[rid].prob && (!isClick(rid) || S.results[rid].server));
+  try {
+    await Promise.all(done.map((rid) => fetchMask(rid, v)));
+  } catch (e) { toast(e.message); }
+  if (v !== S.maskVersion) return;
+  S.previewCut = null;
+  buildPanels(); renderAll();
+}
+
+// ------------------------------------------------------------------ click-prompted models
+// Clicks live in S.clicks (native axial slice -> canonical (x, y) voxel per kidney) and are shared by
+// every ticked click model. Each model's result keeps what was last sent to the server (r.sent) and
+// the slices that still need sending (r.dirty); one request per model is in flight at a time.
+const isClick = (rid) => !!(S.runs[rid] && S.runs[rid].kind === "click");
+const clickRids = () => S.selected.filter(isClick);
+const stride = () => (S.vol ? S.vol.display.stride : 1);
+const clickZ = () => S.slice.axial * stride();   // native axial slice of the axial slice on screen
+function maxClicks() {
+  const m = clickRids().map((rid) => S.runs[rid].max_clicks || 2);
+  return m.length ? Math.min(...m) : 2;
+}
+function emptyProfiles() {
+  const [X, Y, Z] = S.vol.display.shape;
+  return [new Float32Array(X), new Float32Array(Y), new Float32Array(Z)];
+}
+function initClick(rid) {
+  const n = S.img.length;
+  S.results[rid] = { kind: "click", state: "done", prob: new Uint8Array(n), mask: new Uint8Array(n),
+    profiles: emptyProfiles(), stats: null, server: false, busy: false, dirty: new Set(), reset: false, sent: {} };
+  resyncClick(rid);
+}
+function resyncClick(rid) {   // queue every slice whose clicks differ from what this model last segmented
+  const r = S.results[rid];
+  if (!r || r.kind !== "click") return;
+  for (const z of new Set([...Object.keys(S.clicks), ...Object.keys(r.sent)])) {
+    if (JSON.stringify(S.clicks[z] || []) !== (r.sent[z] || "[]")) r.dirty.add(Number(z));
+  }
+  syncClicks(rid);
+}
+function zeroClick(r) {
+  r.prob.fill(0); if (r.mask) r.mask.fill(0);
+  r.profiles = emptyProfiles();
+}
+function profileSlice(pr, sl, vz, sign) {   // add / remove one axial display slice of a mask to the navigator profiles
+  const [X, Y] = S.vol.display.shape, [px, py, pz] = pr;
+  let c = 0;
+  for (let y = 0, i = 0; y < Y; y++) {
+    let cy = 0;
+    for (let x = 0; x < X; x++, i++) if (sl[i]) { cy++; px[x] += sign; }
+    py[y] += sign * cy; c += cy;
+  }
+  pz[vz] += sign * c;
+}
+
+async function syncClicks(rid) {
+  const r = S.results[rid];
+  if (!r || r.kind !== "click" || r.busy || !S.vol) return;
+  if (!r.dirty.size && !r.reset) return;
+  const vid = S.vol.vid, f = stride();
+  const zs = [...r.dirty].sort((a, b) => a - b);
+  const reset = r.reset;
+  r.dirty = new Set(); r.reset = false;
+  const slices = {};
+  for (const z of zs) slices[z] = S.clicks[z] || [];
+  const adds = zs.some((z) => slices[z].length);
+  if (!r.server && !adds) {   // nothing segmented yet and nothing to add: clear locally
+    if (reset) { zeroClick(r); r.sent = {}; }
+    for (const z of zs) delete r.sent[z];
+    buildPanels(); renderAll(); return;
+  }
+  r.busy = true;
+  try {
+    const job = await (await api(`/api/clicks?vid=${vid}&rid=${encodeURIComponent(rid)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slices, reset }),
+    })).json();
+    if (reset) r.sent = {};
+    for (const z of zs) { if (slices[z].length) r.sent[z] = JSON.stringify(slices[z]); else delete r.sent[z]; }
+    const res = await pollJob(job, (j) => {
+      if (j.message === "Loading checkpoint" || j.progress > 0.15) {
+        r.state = "running"; r.progress = j.progress; r.message = j.message; updateProgress(rid);
+      }
+    });
+    if (!S.vol || S.vol.vid !== vid) return;
+    r.server = true; r.seconds = res.seconds; r.state = "done";
+    if (res.params_m != null && S.runs[rid] && S.runs[rid].params_m == null) { S.runs[rid].params_m = res.params_m; buildModelList(); }
+    if (reset) zeroClick(r);
+    const shown = zs.filter((z) => z % f === 0);
+    if (zs.length > 12 || shown.length !== zs.length || (reset && adds)) await fetchClickFull(rid);
+    else await fetchClickSlices(rid, shown);
+  } catch (e) {
+    if (!S.vol || S.vol.vid !== vid) return;
+    r.state = "done";
+    for (const z of zs) delete r.sent[z];   // resend these slices with the next change
+    toast(`${S.runs[rid] ? S.runs[rid].name : rid}: ${e.message}`);
+  } finally {
+    r.busy = false;
+  }
+  if (!S.vol || S.vol.vid !== vid) return;
+  updateProgress(rid); buildPanels(); renderAll(); updateSliceUI();
+  if (r.dirty.size || r.reset) syncClicks(rid);
+}
+
+async function fetchClickSlices(rid, zs) {   // patch a few axial slices of prob + mask (and the navigator profiles)
+  const r = S.results[rid], vid = S.vol.vid, f = stride(), version = S.maskVersion;
+  const resp = await api(`/api/result/slices?vid=${vid}&rid=${encodeURIComponent(rid)}&zs=${zs.join(",")}&thr=${S.thr}&pp=${S.pp ? 1 : 0}`);
+  const stats = JSON.parse(resp.headers.get("X-Stats") || "{}");
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  if (!S.vol || S.vol.vid !== vid) return;
+  const [X, Y] = S.vol.display.shape, n = X * Y;
+  zs.forEach((z, i) => {
+    const vz = z / f, off = vz * n;
+    r.prob.set(buf.subarray(2 * i * n, (2 * i + 1) * n), off);
+    if (!r.mask) return;
+    profileSlice(r.profiles, r.mask.subarray(off, off + n), vz, -1);
+    r.mask.set(buf.subarray((2 * i + 1) * n, (2 * i + 2) * n), off);
+    profileSlice(r.profiles, r.mask.subarray(off, off + n), vz, +1);
+  });
+  r.stats = stats;
+  if (version !== S.maskVersion) await fetchClickFull(rid);   // threshold / post-processing changed meanwhile
+}
+
+async function fetchClickFull(rid) {
+  const r = S.results[rid], vid = S.vol.vid;
+  const prob = await bin(`/api/result/prob?vid=${vid}&rid=${encodeURIComponent(rid)}`);
+  if (!S.vol || S.vol.vid !== vid) return;
+  r.prob = prob;
+  for (let tries = 0; tries < 5; tries++) if (await fetchMask(rid, S.maskVersion)) break;
+}
+
+function setSliceClicks(z, list) {
+  if (list.length) S.clicks[z] = list; else delete S.clicks[z];
+  for (const rid of clickRids()) {
+    const r = S.results[rid];
+    if (r && r.kind === "click") { r.dirty.add(z); syncClicks(rid); }
+  }
+  updateClickUI(); renderAll();
+}
+function clearAllClicks() {
+  S.clicks = {};
+  for (const rid of clickRids()) {
+    const r = S.results[rid];
+    if (r && r.kind === "click") { r.dirty = new Set(); r.reset = true; syncClicks(rid); }
+  }
+  updateClickUI(); renderAll();
+}
+
+async function runOracle() {
+  const rids = clickRids();
+  if (!S.vol || !S.gt || !rids.length) return;
+  if (rids.some((rid) => S.results[rid] && S.results[rid].busy)) { toast("Wait for the running click segmentation to finish.", "info"); return; }
+  const vid = S.vol.vid;
+  $("oracleBtn").disabled = true;
+  await Promise.all(rids.map(async (rid) => {
+    if (!S.results[rid]) initClick(rid);
+    const r = S.results[rid];
+    r.busy = true; r.state = "running"; r.progress = 0; r.message = "Queued"; updateProgress(rid);
+    try {
+      const job = await (await api(`/api/oracle?vid=${vid}&rid=${encodeURIComponent(rid)}`, { method: "POST" })).json();
+      const res = await pollJob(job, (j) => { r.progress = j.progress; r.message = j.message; updateProgress(rid); });
+      if (!S.vol || S.vol.vid !== vid) return;
+      S.clicks = {};   // the oracle clicks come from the ground truth, so they are the same for every model
+      r.sent = {};
+      for (const [z, pts] of Object.entries(res.clicks)) { S.clicks[z] = pts; r.sent[z] = JSON.stringify(pts); }
+      r.dirty = new Set(); r.reset = false; r.server = true; r.seconds = res.seconds;
+      r.message = "Fetching prediction"; updateProgress(rid);
+      await fetchClickFull(rid);
+    } catch (e) {
+      if (S.vol && S.vol.vid === vid) toast(`${S.runs[rid] ? S.runs[rid].name : rid}: ${e.message}`);
+    } finally {
+      r.busy = false; r.state = "done";
+    }
+  }));
+  if (!S.vol || S.vol.vid !== vid) return;
+  updateClickUI(); buildPanels(); renderAll(); updateSliceUI();
+  if (!S.userScrolled) goToKidneys(false);
+}
+
+function updateClickUI() {
+  const rids = clickRids();
+  const ks = Object.keys(S.clicks);
+  const n = ks.reduce((a, k) => a + S.clicks[k].length, 0);
+  const here = S.vol ? (S.clicks[clickZ()] || []).length : 0;
+  const el = $("clickStat");
+  if (!S.vol) el.textContent = "Load a scan, tick a click model, then click the kidneys.";
+  else if (!rids.length) el.innerHTML = n ? `<b>${n}</b> click${n > 1 ? "s" : ""} on <b>${ks.length}</b> slice${ks.length > 1 ? "s" : ""}; tick a click model to use them` : "Tick a click model above to start.";
+  else if (!n) el.textContent = S.plane === "axial" ? "No clicks yet: click the middle of each kidney." : "No clicks yet: switch to the axial view (key 1) and click each kidney.";
+  else el.innerHTML = `<b>${n}</b> click${n > 1 ? "s" : ""} on <b>${ks.length}</b> axial slice${ks.length > 1 ? "s" : ""}` +
+    (S.plane === "axial" ? `, <b>${here}</b> on this one` : "");
+  $("clearSlice").disabled = !here || S.plane !== "axial";
+  $("clearAll").disabled = !n;
+  $("oracleBtn").disabled = !S.vol || !S.gt || !rids.length;
+  $("oracleBtn").title = !S.gt ? "Needs a ground-truth mask" : !rids.length ? "Tick a click model first"
+    : "One click at the centre of each kidney on every ground-truth kidney slice (the test protocol); the panels then show 3D Dice";
+}
+
+// marker geometry: canonical (x, y) on the axial slice <-> device pixels of panel p (radiological view)
+function markerXY(p, pt) {
+  const v = p.view, f = stride();
+  const cf = v.W - 0.5 - pt[0] / f, rf = v.H - 0.5 - pt[1] / f;
+  return [v.x0 + cf / v.W * v.dw, v.y0 + rf / v.H * v.dh];
+}
+function drawMarkers(ctx, p) {
+  const list = S.clicks[clickZ()];
+  if (!list || !list.length) return;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.save();
+  list.forEach((pt, i) => {
+    const [x, y] = markerXY(p, pt);
+    ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(0,0,0,.7)";
+    ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = "#fff";
+    ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 1.6 * dpr, 0, 2 * Math.PI); ctx.fill();
+    ctx.font = `700 ${11 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.lineWidth = 3 * dpr; ctx.strokeStyle = "rgba(0,0,0,.8)";
+    ctx.strokeText(String(i + 1), x + 7 * dpr, y - 5 * dpr);
+    ctx.fillText(String(i + 1), x + 7 * dpr, y - 5 * dpr);
+  });
+  ctx.restore();
+}
+
+function handleClick(p, e) {
+  if (!S.vol || !p.view) return;
+  if (!clickRids().length) {
+    if (!S.clickHint && Object.values(S.runs).some((r) => r.kind === "click")) {
+      S.clickHint = true;
+      toast("Tick a click-prompted model to segment a slice from clicks.", "info");
+    }
+    return;
+  }
+  if (S.plane !== "axial") { toast("Click models segment axial slices. Switch to the axial view (key 1) to click.", "info"); return; }
+  const rc = p.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const mx = (e.clientX - rc.left) * dpr, my = (e.clientY - rc.top) * dpr;
+  const v = p.view;
+  const cf = (mx - v.x0) / v.dw * v.W, rf = (my - v.y0) / v.dh * v.H;
+  if (cf < 0 || rf < 0 || cf >= v.W || rf >= v.H) return;
+  const z = clickZ(), list = (S.clicks[z] || []).slice();
+  const hit = list.findIndex((pt) => { const [sx, sy] = markerXY(p, pt); return Math.hypot(sx - mx, sy - my) <= 10 * dpr; });
+  if (hit >= 0) list.splice(hit, 1);
+  else {
+    const f = stride(), [X, Y] = S.vol.shape;
+    const x = Math.min(X - 1, Math.max(0, (v.W - 0.5 - cf) * f)), y = Math.min(Y - 1, Math.max(0, (v.H - 0.5 - rf) * f));
+    const pt = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+    if (list.length < maxClicks()) list.push(pt);
+    else {   // one click per kidney: a further click moves the nearer one
+      let bi = 0, bd = Infinity;
+      list.forEach((q, i) => { const d = Math.hypot(q[0] - pt[0], q[1] - pt[1]); if (d < bd) { bd = d; bi = i; } });
+      list[bi] = pt;
+    }
+  }
+  setSliceClicks(z, list);
+  if (S.vol.axis !== 2 && !S.clickWarned) {
+    S.clickWarned = true;
+    toast(`This scan was acquired in the ${S.vol.plane} plane. The click models were trained on axial scans only, so expect less reliable results.`, "info");
+  }
+}
+
+// ------------------------------------------------------------------ loading scans
+function setLoading(title, msg, frac) {
+  const em = $("empty");
+  em.style.display = "grid"; em.classList.add("busy");
+  $("loadTitle").textContent = title; $("loadMsg").textContent = msg;
+  $("loadBar").style.width = Math.round((frac || 0) * 100) + "%";
+}
+function clearLoading() {
+  $("empty").classList.remove("busy");
+  $("empty").style.display = S.vol ? "none" : "grid";
+}
+
+async function loadFile(file) {
+  if (!/\.nii(\.gz)?$/i.test(file.name)) { toast("That isn't a NIfTI file. Use .nii or .nii.gz."); return; }
+  stopPlay();
+  const mb = (file.size / 1e6).toFixed(file.size > 1e7 ? 0 : 1);
+  try {
+    setLoading(file.name, `Uploading ${mb} MB`, 0);
+    const job = await upload(`/api/upload?name=${encodeURIComponent(file.name)}&modality=${$("modality").value}`, file,
+      (f) => setLoading(file.name, `Uploading ${mb} MB`, f * 0.5));
+    const vol = await pollJob(job, (j) => setLoading(file.name, j.message, 0.5 + 0.5 * j.progress));
+    $("example").value = "";
+    await openVolume(vol);
+  } catch (e) { toast(e.message); clearLoading(); }
+}
+
+async function loadExample(id) {
+  if (!id) return;
+  stopPlay();
+  try {
+    setLoading(id.replace("/", " "), "Reading NIfTI", 0.02);
+    const job = await (await api(`/api/example?id=${encodeURIComponent(id)}`, { method: "POST" })).json();
+    const vol = await pollJob(job, (j) => setLoading(id.replace("/", " "), j.message, j.progress));
+    $("modality").value = "auto";
+    await openVolume(vol);
+  } catch (e) { toast(e.message); clearLoading(); }
+}
+
+async function reloadModality(mod) {
+  if (!S.vol) return;
+  stopPlay();
+  try {
+    setLoading(S.vol.name, "Re-normalising as " + (mod === "auto" ? "detected modality" : mod), 0.02);
+    const job = await (await api(`/api/reload?vid=${S.vol.vid}&modality=${mod}`, { method: "POST" })).json();
+    const vol = await pollJob(job, (j) => setLoading(S.vol.name, j.message, j.progress));
+    await openVolume(vol);
+  } catch (e) { toast(e.message); clearLoading(); }
+}
+
+async function openVolume(vol) {
+  setLoading(vol.name, "Fetching image", 0.97);
+  const img = await bin(`/api/volume/image?vid=${vol.vid}`);
+  const gt = vol.has_gt ? await bin(`/api/volume/gt?vid=${vol.vid}`) : null;
+  S.vol = vol; S.img = img; S.gt = gt; S.gtProfiles = gt ? profiles(gt) : null;
+  S.dims = vol.display.shape; S.sp = vol.display.spacing;
+  S.results = {}; S.previewCut = null; S.hover = null; S.userScrolled = false;
+  S.zoom = 1; S.pan = [0, 0]; S.clicks = {}; S.clickWarned = false;
+  S.plane = PLANE_OF_AXIS[vol.axis];
+  for (const p of Object.keys(PLANES)) S.slice[p] = Math.floor(S.dims[PLANES[p].axis] / 2);
+  if (S.mode === "errors" && !gt) S.mode = "fill";
+  clearLoading();
+  updateScanInfo();
+  updateControls();
+  buildPanels();
+  renderAll();
+  for (const rid of S.selected) startModel(rid);
+}
+
+function updateScanInfo() {
+  const v = S.vol, el = $("scaninfo");
+  const shape = v.shape.join(" × ");
+  const sp = v.spacing.map((s) => s.toFixed(2)).join(" × ");
+  const down = v.display.stride > 1 ? `<dt>Display</dt><dd>downsampled ${v.display.stride}× in the browser; scores use full resolution</dd>` : "";
+  el.innerHTML = `<b>${esc(v.name)}</b>
+    <dl>
+      <dt>Modality</dt><dd>${v.modality} <span style="color:var(--muted)">${esc(v.modality_reason)}</span></dd>
+      <dt>Voxels</dt><dd>${shape}</dd>
+      <dt>Spacing</dt><dd>${sp} mm</dd>
+      <dt>Model plane</dt><dd>${v.plane}, ${v.shape[v.axis]} slices</dd>
+      <dt>Orientation</dt><dd>${v.orientation} on disk, shown as RAS</dd>
+      ${v.has_gt ? `<dt>Ground truth</dt><dd>${esc(v.gt_name || "loaded")}, ${fmt(v.gt_ml, 1)} mL</dd>` : ""}
+      ${down}
+    </dl>`;
+  el.classList.add("on");
+  $("gtBtn").disabled = false;
+  $("gtBtn").textContent = v.has_gt ? "Replace the ground-truth mask" : "Add a ground-truth mask to score the models";
+}
+
+function updateControls() {
+  const hasVol = !!S.vol;
+  $("slice").disabled = !hasVol; $("play").disabled = !hasVol;
+  document.querySelectorAll("#planeSeg button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.plane === S.plane));
+    b.querySelector(".dot")?.remove();
+    if (hasVol && PLANE_OF_AXIS[S.vol.axis] === b.dataset.plane) {
+      const d = document.createElement("i"); d.className = "dot"; b.appendChild(d);
+      b.title = "The plane the models segment in";
+    } else b.title = "";
+  });
+  const errBtn = document.querySelector('#modeSeg [data-mode="errors"]');
+  errBtn.disabled = !S.gt;
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
+  $("legendErr").classList.toggle("on", S.mode === "errors" && !!S.gt);
+  $("legendGt").classList.toggle("on", !!S.gt && S.mode !== "errors" && S.gtLine);
+  $("gtLine").disabled = !S.gt;
+  updateSliceUI();
+  updateClickUI();
+}
+
+// ------------------------------------------------------------------ panels
+let panelEls = [];
+function panelList() {
+  const list = [{ key: "input", title: "Input", color: null }];
+  for (const rid of S.selected) list.push({ key: rid, rid, title: S.runs[rid] ? S.runs[rid].name : rid, color: S.colors[rid] });
+  if (S.gt) list.push({ key: "gt", title: "Ground truth", color: "#6fe3ff" });
+  return list;
+}
+
+function buildPanels() {
+  const box = $("panels");
+  const list = panelList();
+  const n = list.length;
+  const narrow = box.getBoundingClientRect().width < 700;
+  const cols = narrow ? Math.min(n, 2) : n <= 3 ? n : Math.ceil(n / 2);
+  box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  box.style.gridTemplateRows = `repeat(${Math.ceil(n / cols)}, minmax(0, 1fr))`;
+  // reuse existing panel elements by key so canvases are not recreated on every change
+  const old = new Map(panelEls.map((p) => [p.key, p]));
+  panelEls = list.map((spec) => {
+    let p = old.get(spec.key);
+    if (!p) p = makePanel(spec);
+    old.delete(spec.key);
+    Object.assign(p, spec);
+    updatePanelHeader(p);
+    return p;
+  });
+  for (const p of old.values()) p.el.remove();
+  for (const p of panelEls) box.appendChild(p.el);
+  box.appendChild($("empty"));
+  $("empty").style.display = S.vol ? "none" : "grid";
+  resizeCanvases();
+}
+
+function makePanel(spec) {
+  const el = document.createElement("figure");
+  el.className = "panel";
+  el.innerHTML = `<figcaption class="ph"><span class="pname"></span><span class="pgroup"></span><span class="pstats"></span><span class="pacts"></span></figcaption>
+    <div class="well"><canvas></canvas><div class="pprog"><span class="msg"></span><div class="bar"><i></i></div></div></div>`;
+  const p = { ...spec, el, canvas: el.querySelector("canvas"), well: el.querySelector(".well"), off: document.createElement("canvas"), view: null };
+  attachPointer(p);
+  return p;
+}
+
+function updatePanelHeader(p) {
+  const ph = p.el.querySelector(".ph");
+  ph.style.setProperty("--c", p.color || "transparent");
+  p.el.querySelector(".pname").textContent = p.title;
+  p.el.querySelector(".pname").title = p.rid ? `${p.title}\nruns/${p.rid}` : p.title;
+  p.el.querySelector(".pgroup").textContent = p.rid && S.runs[p.rid] ? S.runs[p.rid].group : "";
+  const stats = p.el.querySelector(".pstats");
+  const acts = p.el.querySelector(".pacts");
+  acts.innerHTML = "";
+  stats.innerHTML = "";
+  if (p.key === "input" && S.vol) {
+    stats.innerHTML = `<span>${esc(S.vol.modality)}</span>`;
+  } else if (p.key === "gt" && S.vol) {
+    stats.innerHTML = `<span><b>${fmt(S.vol.gt_ml, 1)}</b> mL</span>`;
+  } else if (p.rid) {
+    const r = S.results[p.rid];
+    const click = isClick(p.rid);
+    if (click && !(r && r.server && r.stats && r.stats.clicks > 0)) {
+      stats.innerHTML = `<span>${S.plane === "axial" ? "Click each kidney" : "Axial view (1), then click each kidney"}</span>`;
+    } else if (r && r.state === "done" && r.stats) {
+      const st = r.stats;
+      const parts = [];
+      if (st.dice != null) {
+        const tip = !click ? "Dice against the ground truth at full resolution"
+          : st.oracle ? "3D Dice against the ground truth; one oracle click per kidney on every kidney slice"
+          : `Dice against the ground truth on the ${st.click_slices} clicked slice${st.click_slices > 1 ? "s" : ""}`;
+        parts.push(`<span class="dice" title="${tip}">Dice <b>${fmt(st.dice)}</b></span>`);
+        if (st.hd95 != null) parts.push(`<span class="opt" title="95th percentile Hausdorff distance">HD95 <b>${fmt(st.hd95, 1)}</b> mm</span>`);
+      }
+      if (click) {
+        parts.push(`<span class="${st.dice != null ? "opt2" : ""}" title="${st.clicks} click${st.clicks > 1 ? "s" : ""}${st.oracle ? ", placed from the ground truth" : ""}">${st.click_slices} slice${st.click_slices > 1 ? "s" : ""}</span>`);
+        parts.push(`<span class="opt" title="Inference time of the last request on the server">${fmt(r.seconds, 2)} s</span>`);
+      } else {
+        parts.push(`<span class="${st.dice != null ? "opt2" : ""}" title="Predicted kidney volume"><b>${fmt(st.volume_ml, 1)}</b> mL</span>`);
+        parts.push(`<span class="opt" title="Inference time for ${S.vol ? S.vol.shape[S.vol.axis] : ""} slices on the server">${fmt(r.seconds, 2)} s</span>`);
+      }
+      stats.innerHTML = parts.join("");
+      const dl = document.createElement("button");
+      dl.title = "Download this mask as NIfTI (original orientation)";
+      dl.setAttribute("aria-label", "Download mask");
+      dl.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.5v8M3.5 6 7 9.5 10.5 6M2 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      dl.onclick = () => {
+        const a = document.createElement("a");
+        a.href = `/api/download?vid=${S.vol.vid}&rid=${encodeURIComponent(p.rid)}&thr=${S.thr}&pp=${S.pp ? 1 : 0}`;
+        a.click();
+      };
+      acts.appendChild(dl);
+    }
+    const close = document.createElement("button");
+    close.title = "Hide this model";
+    close.setAttribute("aria-label", "Hide model");
+    close.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    close.onclick = () => select(p.rid, false);
+    acts.appendChild(close);
+  }
+  updateProgress(p.rid);
+}
+
+function updateProgress(rid) {
+  if (!rid) return;
+  const p = panelEls.find((x) => x.rid === rid);
+  const r = S.results[rid];
+  if (!p) return;
+  const box = p.el.querySelector(".pprog");
+  const running = r && r.state === "running";
+  const failed = r && r.state === "error";
+  box.classList.toggle("on", !!(running || failed));
+  box.classList.toggle("err", !!failed);
+  box.style.setProperty("--c", p.color);
+  if (running || failed) {
+    box.querySelector(".msg").textContent = failed ? r.message : `${r.message || "Running"}`;
+    box.querySelector(".bar i").style.width = Math.round((r.progress || 0) * 100) + "%";
+    box.querySelector(".bar").style.display = failed ? "none" : "block";
+  }
+}
+
+function resizeCanvases() {
+  const dpr = window.devicePixelRatio || 1;
+  for (const p of panelEls) {
+    const rc = p.well.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rc.width * dpr)), h = Math.max(1, Math.round(rc.height * dpr));
+    if (p.canvas.width !== w || p.canvas.height !== h) { p.canvas.width = w; p.canvas.height = h; }
+  }
+  const pc = $("profile"), r2 = pc.getBoundingClientRect();
+  pc.width = Math.max(1, Math.round(r2.width * dpr)); pc.height = Math.max(1, Math.round(r2.height * dpr));
+}
+
+// ------------------------------------------------------------------ geometry
+function geom() {
+  const P = PLANES[S.plane];
+  return { P, W: S.dims[P.w], H: S.dims[P.h], N: S.dims[P.axis], spW: S.sp[P.w], spH: S.sp[P.h] };
+}
+let idxCache = { key: "", idx: null };
+function sliceIndex() {
+  const { P, W, H } = geom();
+  const s = S.slice[S.plane];
+  const key = `${S.plane}:${s}:${S.dims.join(",")}`;
+  if (idxCache.key === key) return idxCache.idx;
+  const st = [1, S.dims[0], S.dims[0] * S.dims[1]];
+  const sw = st[P.w], sh = st[P.h], base = s * st[P.axis];
+  const idx = new Int32Array(W * H);
+  for (let r = 0; r < H; r++) {
+    const rowBase = base + (H - 1 - r) * sh;
+    const o = r * W;
+    for (let c = 0; c < W; c++) idx[o + c] = rowBase + (W - 1 - c) * sw;
+  }
+  idxCache = { key, idx };
+  return idx;
+}
+function voxelOf(c, r) {
+  const { P, W, H } = geom();
+  const v = [0, 0, 0];
+  v[P.w] = W - 1 - c; v[P.h] = H - 1 - r; v[P.axis] = S.slice[S.plane];
+  return v;
+}
+
+// ------------------------------------------------------------------ rendering
+let rafPending = false;
+function renderAll() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame(() => { rafPending = false; drawPanels(); drawProfile(); });
+}
+
+function sliceMask(src, idx, n, cut) {
+  const out = new Uint8Array(n);
+  if (cut != null) { for (let i = 0; i < n; i++) out[i] = src[idx[i]] >= cut ? 1 : 0; }
+  else { for (let i = 0; i < n; i++) out[i] = src[idx[i]]; }
+  return out;
+}
+function edgeOf(m, W, H) {
+  const e = new Uint8Array(W * H);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const i = r * W + c;
+    if (!m[i]) continue;
+    if (c === 0 || r === 0 || c === W - 1 || r === H - 1 || !m[i - 1] || !m[i + 1] || !m[i - W] || !m[i + W]) e[i] = 1;
+  }
+  return e;
+}
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+
+function drawPanels() {
+  if (!S.vol) { for (const p of panelEls) p.canvas.getContext("2d").clearRect(0, 0, p.canvas.width, p.canvas.height); return; }
+  const { W, H } = geom();
+  const n = W * H;
+  const idx = sliceIndex();
+  const base = new Uint8Array(n);
+  for (let i = 0; i < n; i++) base[i] = S.img[idx[i]];
+  const gtS = S.gt ? sliceMask(S.gt, idx, n) : null;
+  const gtE = gtS ? edgeOf(gtS, W, H) : null;
+  const a = S.opacity;
+
+  for (const p of panelEls) {
+    if (p.off.width !== W || p.off.height !== H) { p.off.width = W; p.off.height = H; p.imgData = null; }
+    if (!p.imgData) p.imgData = p.off.getContext("2d").createImageData(W, H);
+    const d = p.imgData.data;
+    for (let i = 0, j = 0; i < n; i++, j += 4) { const g = base[i]; d[j] = g; d[j + 1] = g; d[j + 2] = g; d[j + 3] = 255; }
+
+    const blend = (j, rgb, al) => {
+      d[j] += (rgb[0] - d[j]) * al; d[j + 1] += (rgb[1] - d[j + 1]) * al; d[j + 2] += (rgb[2] - d[j + 2]) * al;
+    };
+    let showGtLine = S.gtLine && gtE && p.key !== "input";
+    if (p.key === "gt" && gtS) {
+      for (let i = 0, j = 0; i < n; i++, j += 4) {
+        if (gtE[i]) blend(j, GT_RGB, 1); else if (gtS[i]) blend(j, GT_RGB, a);
+      }
+      showGtLine = false;
+    } else if (p.rid) {
+      const r = S.results[p.rid];
+      const rgb = hexRgb(p.color);
+      if (r && r.prob && (r.mask || S.previewCut != null)) {
+        if (S.mode === "prob") {
+          for (let i = 0, j = 0; i < n; i++, j += 4) {
+            const v = r.prob[idx[i]];
+            if (v < 10) continue;
+            blend(j, [HEAT[v * 3], HEAT[v * 3 + 1], HEAT[v * 3 + 2]], Math.min(1, a * 1.4 * (0.35 + v / 255)));
+          }
+        } else {
+          const m = S.previewCut != null ? sliceMask(r.prob, idx, n, S.previewCut) : sliceMask(r.mask, idx, n);
+          if (S.mode === "errors" && gtS) {
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+              if (m[i] && gtS[i]) blend(j, TP_RGB, a);
+              else if (m[i]) blend(j, FP_RGB, Math.min(1, a + 0.2));
+              else if (gtS[i]) blend(j, GT_RGB, Math.min(1, a + 0.2));
+            }
+            showGtLine = false;
+          } else {
+            const e = edgeOf(m, W, H);
+            const fill = S.mode === "fill";
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+              if (e[i]) blend(j, rgb, 1); else if (fill && m[i]) blend(j, rgb, a);
+            }
+          }
+        }
+      }
+    }
+    if (showGtLine) for (let i = 0, j = 0; i < n; i++, j += 4) if (gtE[i]) blend(j, GT_RGB, 0.9);
+    p.off.getContext("2d").putImageData(p.imgData, 0, 0);
+    paint(p);
+  }
+}
+
+function paint(p) {
+  const { P, W, H, spW, spH } = geom();
+  const ctx = p.canvas.getContext("2d");
+  const cw = p.canvas.width, ch = p.canvas.height, dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+  const fit = Math.min(cw / (W * spW), ch / (H * spH)) * 0.94;
+  const sc = fit * S.zoom;
+  const dw = W * spW * sc, dh = H * spH * sc;
+  const x0 = (cw - dw) / 2 + S.pan[0] * dpr, y0 = (ch - dh) / 2 + S.pan[1] * dpr;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(p.off, x0, y0, dw, dh);
+  p.view = { x0, y0, dw, dh, W, H };
+  // orientation letters
+  ctx.fillStyle = "rgba(220,226,232,.55)";
+  ctx.font = `${12 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const m = 12 * dpr;
+  ctx.fillText(P.edges[0], m, ch / 2); ctx.fillText(P.edges[1], cw - m, ch / 2);
+  ctx.fillText(P.edges[2], cw / 2, m); ctx.fillText(P.edges[3], cw / 2, ch - m);
+  // click prompts of this axial slice (input panel and click-model panels)
+  if (S.plane === "axial" && (p.key === "input" || isClick(p.rid))) drawMarkers(ctx, p);
+  // synced cursor
+  if (S.hover && S.hover.plane === S.plane) {
+    const x = x0 + (S.hover.c + 0.5) / W * dw, y = y0 + (S.hover.r + 0.5) / H * dh;
+    const L = 9 * dpr, g = 3 * dpr;
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(x - L, y); ctx.lineTo(x - g, y); ctx.moveTo(x + g, y); ctx.lineTo(x + L, y);
+    ctx.moveTo(x, y - L); ctx.lineTo(x, y - g); ctx.moveTo(x, y + g); ctx.lineTo(x, y + L);
+    ctx.stroke();
+  }
+}
+
+// ------------------------------------------------------------------ per-slice profiles (navigator)
+function profiles(m) {
+  const [X, Y, Z] = S.vol ? S.vol.display.shape : S.dims;
+  const px = new Float32Array(X), py = new Float32Array(Y), pz = new Float32Array(Z);
+  let i = 0;
+  for (let z = 0; z < Z; z++) {
+    let cz = 0;
+    for (let y = 0; y < Y; y++) {
+      let cy = 0;
+      for (let x = 0; x < X; x++, i++) if (m[i]) { cy++; px[x]++; }
+      py[y] += cy; cz += cy;
+    }
+    pz[z] = cz;
+  }
+  return [px, py, pz];
+}
+
+function drawProfile() {
+  const cv = $("profile"), ctx = cv.getContext("2d");
+  const w = cv.width, h = cv.height, dpr = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#1c2025"; ctx.fillRect(0, 0, w, h);
+  if (!S.vol) return;
+  const { P, N } = geom();
+  const ax = P.axis;
+  const series = [];
+  for (const rid of S.selected) {
+    const r = S.results[rid];
+    if (r && r.profiles && S.previewCut == null) series.push({ data: r.profiles[ax], color: S.colors[rid] });
+  }
+  const gtp = S.gtProfiles ? S.gtProfiles[ax] : null;
+  let max = 1;
+  for (const s of series) for (const v of s.data) if (v > max) max = v;
+  if (gtp) for (const v of gtp) if (v > max) max = v;
+  const pad = 6 * dpr, top = 8 * dpr, bottom = h - 6 * dpr;
+  const X = (i) => pad + (N <= 1 ? 0.5 : i / (N - 1)) * (w - 2 * pad);
+  const Yv = (v) => bottom - (v / max) * (bottom - top);
+  ctx.strokeStyle = "#3c434b"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, bottom + 0.5); ctx.lineTo(w - pad, bottom + 0.5); ctx.stroke();
+  if (gtp) {
+    ctx.beginPath(); ctx.moveTo(X(0), bottom);
+    for (let i = 0; i < N; i++) ctx.lineTo(X(i), Yv(gtp[i]));
+    ctx.lineTo(X(N - 1), bottom); ctx.closePath();
+    ctx.fillStyle = "rgba(111,227,255,.16)"; ctx.fill();
+    ctx.strokeStyle = "rgba(111,227,255,.55)"; ctx.lineWidth = 1 * dpr; ctx.stroke();
+  }
+  for (const s of series) {
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Yv(s.data[i]));
+    ctx.strokeStyle = s.color; ctx.lineWidth = 1.8 * dpr; ctx.lineJoin = "round"; ctx.stroke();
+  }
+  // axial slices with click prompts
+  if (S.plane === "axial") {
+    const f = stride();
+    ctx.fillStyle = "#fff";
+    for (const z of Object.keys(S.clicks)) {
+      if (Number(z) % f) continue;
+      ctx.fillRect(X(Number(z) / f) - 1 * dpr, bottom - 5 * dpr, 2 * dpr, 5 * dpr);
+    }
+  }
+  // playhead
+  const x = X(S.slice[S.plane]);
+  ctx.fillStyle = "rgba(255,255,255,.08)";
+  const bw = Math.max(2 * dpr, (w - 2 * pad) / Math.max(N, 1));
+  ctx.fillRect(x - bw / 2, 0, bw, h);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr;
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+}
+
+// ------------------------------------------------------------------ slice navigation
+function updateSliceUI() {
+  const sl = $("slice");
+  if (!S.vol) { $("sliceLabel").textContent = "No scan loaded"; return; }
+  const { N } = geom();
+  sl.max = N - 1; sl.value = S.slice[S.plane];
+  const native = PLANE_OF_AXIS[S.vol.axis] === S.plane;
+  const name = S.plane[0].toUpperCase() + S.plane.slice(1);
+  $("sliceLabel").innerHTML = `${name} slice <b>${S.slice[S.plane] + 1}</b> of ${N}` +
+    (native ? "" : ` <span title="Models segment in the ${S.vol.plane} plane; this view is resliced">(resliced)</span>`);
+  $("kidneyBtn").disabled = !Object.values(S.results).some((r) => r.profiles) && !S.gtProfiles;
+}
+function setSlice(v, byUser = true) {
+  if (!S.vol) return;
+  const { N } = geom();
+  v = Math.max(0, Math.min(N - 1, Math.round(v)));
+  if (byUser) S.userScrolled = true;
+  if (v === S.slice[S.plane]) return;
+  S.slice[S.plane] = v;
+  updateSliceUI(); updateReadout(); renderAll();
+  if (S.plane === "axial") updateClickUI();
+}
+function setPlane(pl) {
+  if (!S.vol || pl === S.plane) return;
+  S.plane = pl; S.hover = null; S.zoom = 1; S.pan = [0, 0];
+  updateControls(); renderAll();
+  for (const p of panelEls) updatePanelHeader(p);
+}
+function goToKidneys(byUser = true) {
+  if (!S.vol) return;
+  const ax = PLANES[S.plane].axis;
+  // prefer a whole-scan model; a click model only covers its clicked slices
+  const withProf = S.selected.map((rid) => S.results[rid]).filter((r) => r && r.profiles);
+  const src = withProf.find((r) => r.kind !== "click") || withProf.find((r) => r.profiles[ax].some((v) => v > 0));
+  const prof = src ? src.profiles[ax] : S.gtProfiles ? S.gtProfiles[ax] : null;
+  if (!prof) return;
+  let best = -1, bi = S.slice[S.plane];
+  for (let i = 0; i < prof.length; i++) if (prof[i] > best) { best = prof[i]; bi = i; }
+  if (best <= 0) { if (byUser) toast("No kidney predicted in this scan at the current threshold.", "info"); return; }
+  // also centre the other planes on the kidney so switching planes lands on it
+  for (const pl of Object.keys(PLANES)) {
+    if (pl === S.plane) continue;
+    const p2 = src ? src.profiles[PLANES[pl].axis] : S.gtProfiles[PLANES[pl].axis];
+    let b2 = -1, i2 = S.slice[pl];
+    for (let i = 0; i < p2.length; i++) if (p2[i] > b2) { b2 = p2[i]; i2 = i; }
+    S.slice[pl] = i2;
+  }
+  setSlice(bi, byUser);
+  if (!byUser) S.userScrolled = false;
+}
+function togglePlay() {
+  if (S.playing) return stopPlay();
+  if (!S.vol) return;
+  S.playing = setInterval(() => {
+    const { N } = geom();
+    setSlice((S.slice[S.plane] + 1) % N);
+  }, 70);
+  $("playIcon").innerHTML = '<path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/>';
+  $("play").setAttribute("aria-label", "Pause");
+}
+function stopPlay() {
+  if (S.playing) clearInterval(S.playing);
+  S.playing = null;
+  $("playIcon").innerHTML = '<path d="M2 1l9 5-9 5z" fill="currentColor"/>';
+  $("play").setAttribute("aria-label", "Play");
+}
+
+function updateReadout() {
+  const el = $("readout");
+  if (!S.vol || !S.hover || S.hover.plane !== S.plane) { el.textContent = ""; return; }
+  const v = voxelOf(S.hover.c, S.hover.r);
+  const [X, Y] = S.dims;
+  const i = v[2] * X * Y + v[1] * X + v[0];
+  const f = S.vol.display.stride;
+  const parts = [`Voxel (${v[0] * f}, ${v[1] * f}, ${v[2] * f})`, `intensity ${(S.img[i] / 255).toFixed(2)}`];
+  for (const rid of S.selected) {
+    const r = S.results[rid];
+    if (r && r.prob) parts.push(`<span style="color:${S.colors[rid]}">p ${(r.prob[i] / 255).toFixed(2)}</span>`);
+  }
+  if (S.gt) parts.push(S.gt[i] ? '<span style="color:var(--cyan)">kidney in ground truth</span>' : "background in ground truth");
+  el.innerHTML = parts.join(", ");
+}
+
+// ------------------------------------------------------------------ pointer interaction (shared by all panels)
+function attachPointer(p) {
+  const well = p.well;
+  let drag = null;
+  well.addEventListener("wheel", (e) => {
+    if (!S.vol) return;
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const f = Math.exp(-e.deltaY * 0.0025);
+      zoomAt(p, e, f);
+    } else {
+      const step = (e.shiftKey ? 5 : 1) * Math.sign(e.deltaY || e.deltaX);
+      setSlice(S.slice[S.plane] + step);
+    }
+  }, { passive: false });
+  well.addEventListener("pointerdown", (e) => {
+    if (!S.vol || e.button > 0) return;
+    drag = { x: e.clientX, y: e.clientY, pan: S.pan.slice(), moved: false };
+    well.setPointerCapture(e.pointerId);
+  });
+  well.addEventListener("pointermove", (e) => {
+    if (!S.vol || !p.view) return;
+    if (drag) {
+      // a press that moves less than 4 px is a click (a prompt for click models), not a pan
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
+      if (!drag.moved) { drag.moved = true; well.classList.add("grab"); }
+      S.pan = [drag.pan[0] + e.clientX - drag.x, drag.pan[1] + e.clientY - drag.y];
+      renderAll(); return;
+    }
+    const rc = p.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const mx = (e.clientX - rc.left) * dpr, my = (e.clientY - rc.top) * dpr;
+    const v = p.view;
+    const c = Math.floor((mx - v.x0) / v.dw * v.W), r = Math.floor((my - v.y0) / v.dh * v.H);
+    const prev = S.hover;
+    S.hover = c >= 0 && r >= 0 && c < v.W && r < v.H ? { c, r, plane: S.plane } : null;
+    if ((prev && S.hover && (prev.c !== S.hover.c || prev.r !== S.hover.r)) || !prev !== !S.hover) {
+      updateReadout();
+      for (const q of panelEls) if (q.view) paint(q);
+    }
+  });
+  const end = (e) => { drag = null; well.classList.remove("grab"); try { well.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
+  well.addEventListener("pointerup", (e) => {
+    const wasClick = drag && !drag.moved;
+    end(e);
+    if (wasClick) handleClick(p, e);
+  });
+  well.addEventListener("pointercancel", end);
+  well.addEventListener("pointerleave", () => { if (!drag && S.hover) { S.hover = null; updateReadout(); for (const q of panelEls) if (q.view) paint(q); } });
+  // double-click resets the zoom, unless clicks are prompts for a click model
+  well.addEventListener("dblclick", () => { if (clickRids().length) return; S.zoom = 1; S.pan = [0, 0]; renderAll(); });
+}
+function zoomAt(p, e, f) {
+  const nz = Math.max(0.5, Math.min(12, S.zoom * f));
+  f = nz / S.zoom;
+  if (e && p) {
+    const rc = p.canvas.getBoundingClientRect();
+    const cx = e.clientX - rc.left - rc.width / 2, cy = e.clientY - rc.top - rc.height / 2;
+    S.pan = [cx - (cx - S.pan[0]) * f, cy - (cy - S.pan[1]) * f];
+  } else S.pan = [S.pan[0] * f, S.pan[1] * f];
+  S.zoom = nz; renderAll();
+}
+
+// ------------------------------------------------------------------ controls wiring
+function wire() {
+  const drop = $("drop");
+  $("file").addEventListener("change", (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ""; });
+  $("browse").addEventListener("click", () => $("file").click());
+  for (const el of [drop, document.querySelector(".viewer")]) {
+    el.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    el.addEventListener("dragleave", () => drop.classList.remove("over"));
+    el.addEventListener("drop", (e) => {
+      e.preventDefault(); drop.classList.remove("over");
+      const f = e.dataTransfer.files[0];
+      if (f) loadFile(f);
+    });
+  }
+  $("example").addEventListener("change", (e) => loadExample(e.target.value));
+  $("modality").addEventListener("change", (e) => { if (S.vol) reloadModality(e.target.value); });
+  $("gtBtn").addEventListener("click", () => $("gtFile").click());
+  $("gtFile").addEventListener("change", async (e) => {
+    const files = [...e.target.files]; e.target.value = "";
+    if (!files.length || !S.vol) return;
+    try {
+      toast(files.length > 1 ? `Reading ${files.length} masks (combined into one kidney mask)…` : "Reading the ground-truth mask…", "info");
+      let vol = null;
+      for (let i = 0; i < files.length; i++) {   // several files (e.g. kidney_left + kidney_right) are combined
+        const job = await upload(`/api/gt?vid=${S.vol.vid}&append=${i > 0 ? 1 : 0}&name=${encodeURIComponent(files[i].name)}`, files[i], () => {});
+        vol = await pollJob(job);
+      }
+      S.vol = Object.assign(S.vol, vol);
+      S.gt = await bin(`/api/volume/gt?vid=${vol.vid}`);
+      S.gtProfiles = profiles(S.gt);
+      updateScanInfo(); updateControls();
+      await refreshMasks();
+      toast("Ground truth loaded. Panels now show Dice.", "info");
+    } catch (err) { toast(err.message); }
+  });
+
+  $("thr").addEventListener("input", (e) => {
+    S.thr = parseFloat(e.target.value);
+    $("thrVal").textContent = S.thr.toFixed(2);
+    S.previewCut = Math.floor(S.thr * 255 + 0.5);   // instant client-side preview while dragging
+    renderAll();
+  });
+  $("thr").addEventListener("change", () => refreshMasks());
+  $("pp").addEventListener("change", (e) => { S.pp = e.target.checked; refreshMasks(); });
+  $("opacity").addEventListener("input", (e) => {
+    S.opacity = parseFloat(e.target.value);
+    $("opVal").textContent = Math.round(S.opacity * 100) + "%";
+    renderAll();
+  });
+  $("gtLine").addEventListener("change", (e) => { S.gtLine = e.target.checked; updateControls(); renderAll(); });
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.addEventListener("click", () => {
+    S.mode = b.dataset.mode; updateControls(); renderAll();
+  }));
+  document.querySelectorAll("#planeSeg button").forEach((b) => b.addEventListener("click", () => setPlane(b.dataset.plane)));
+  $("slice").addEventListener("input", (e) => setSlice(parseInt(e.target.value, 10)));
+  $("play").addEventListener("click", togglePlay);
+  $("kidneyBtn").addEventListener("click", () => goToKidneys(true));
+  $("zoomIn").addEventListener("click", () => zoomAt(null, null, 1.25));
+  $("zoomOut").addEventListener("click", () => zoomAt(null, null, 0.8));
+  $("zoomFit").addEventListener("click", () => { S.zoom = 1; S.pan = [0, 0]; renderAll(); });
+  $("clearSlice").addEventListener("click", () => { if (S.vol) setSliceClicks(clickZ(), []); });
+  $("clearAll").addEventListener("click", clearAllClicks);
+  $("oracleBtn").addEventListener("click", runOracle);
+
+  // navigator: click or drag to scrub
+  const prof = $("profile");
+  let scrub = false;
+  const scrubTo = (e) => {
+    if (!S.vol) return;
+    const rc = prof.getBoundingClientRect(), pad = 6;
+    const t = (e.clientX - rc.left - pad) / (rc.width - 2 * pad);
+    setSlice(t * (geom().N - 1));
+  };
+  prof.addEventListener("pointerdown", (e) => { scrub = true; prof.setPointerCapture(e.pointerId); scrubTo(e); });
+  prof.addEventListener("pointermove", (e) => { if (scrub) scrubTo(e); });
+  prof.addEventListener("pointerup", () => (scrub = false));
+  prof.addEventListener("wheel", (e) => { if (!S.vol) return; e.preventDefault(); setSlice(S.slice[S.plane] + Math.sign(e.deltaY)); }, { passive: false });
+
+  window.addEventListener("keydown", (e) => {
+    if (!S.vol) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "select" || (tag === "input" && e.target.type !== "checkbox")) return;
+    if (e.key === " " && (tag === "button" || tag === "input")) return;
+    const k = e.key;
+    if (k === "ArrowUp" || k === "ArrowRight") setSlice(S.slice[S.plane] + 1);
+    else if (k === "ArrowDown" || k === "ArrowLeft") setSlice(S.slice[S.plane] - 1);
+    else if (k === "PageUp") setSlice(S.slice[S.plane] + 10);
+    else if (k === "PageDown") setSlice(S.slice[S.plane] - 10);
+    else if (k === "Home") setSlice(0);
+    else if (k === "End") setSlice(geom().N - 1);
+    else if (k === " ") togglePlay();
+    else if (k === "1") setPlane("axial");
+    else if (k === "2") setPlane("coronal");
+    else if (k === "3") setPlane("sagittal");
+    else if (k === "+" || k === "=") zoomAt(null, null, 1.25);
+    else if (k === "-") zoomAt(null, null, 0.8);
+    else if (k === "0") { S.zoom = 1; S.pan = [0, 0]; renderAll(); }
+    else if (k === "k" || k === "K") goToKidneys(true);
+    else if ((k === "c" || k === "C") && S.plane === "axial" && S.clicks[clickZ()]) setSliceClicks(clickZ(), []);
+    else return;
+    e.preventDefault();
+  });
+  new ResizeObserver(() => { resizeCanvases(); renderAll(); }).observe($("panels"));
+  new ResizeObserver(() => { resizeCanvases(); renderAll(); }).observe($("profile"));
+}
+
+wire();
+buildPanels();
+boot();
+</script>
+</body>
+</html>
