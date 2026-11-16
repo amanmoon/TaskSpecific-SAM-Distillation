@@ -1,0 +1,321 @@
+{
+ "meta": {
+  "checkpoint": "/home/amanmoon/Desktop/programming/TaskSpecific-SAM-Distillation/phase2_finetune/checkpoints/sam2_ct_mri/best",
+  "split": "test",
+  "prompt": "GT box per kidney component",
+  "normalisation": "CT window [-125.0, 225.0] | MRI percentile [0.5, 99.5]",
+  "postprocess": false,
+  "input_size": 1024,
+  "params_M": 216.92,
+  "n_cases": 214,
+  "created": "2026-11-16 06:31:54"
+ },
+ "groups": {
+  "CT (all)": {
+   "dice": {
+    "mean": 0.9699,
+    "median": 0.973,
+    "std": 0.0094,
+    "min": 0.934,
+    "n": 72
+   },
+   "iou": {
+    "mean": 0.9417,
+    "median": 0.9474,
+    "std": 0.0175,
+    "min": 0.8762,
+    "n": 72
+   },
+   "precision": {
+    "mean": 0.9712,
+    "median": 0.9746,
+    "std": 0.0167,
+    "min": 0.892,
+    "n": 72
+   },
+   "recall": {
+    "mean": 0.969,
+    "median": 0.9745,
+    "std": 0.019,
+    "min": 0.9094,
+    "n": 72
+   },
+   "hd95": {
+    "mean": 1.8103,
+    "median": 1.243,
+    "std": 1.3556,
+    "min": 0.727,
+    "n": 72
+   },
+   "assd": {
+    "mean": 0.4123,
+    "median": 0.3435,
+    "std": 0.2248,
+    "min": 0.165,
+    "n": 72
+   },
+   "slice_dice_mean": {
+    "mean": 0.9672,
+    "median": 0.9693,
+    "std": 0.0095,
+    "min": 0.9368,
+    "n": 72
+   }
+  },
+  "MRI (all)": {
+   "dice": {
+    "mean": 0.9131,
+    "median": 0.9286,
+    "std": 0.0454,
+    "min": 0.749,
+    "n": 142
+   },
+   "iou": {
+    "mean": 0.8432,
+    "median": 0.8667,
+    "std": 0.0732,
+    "min": 0.5988,
+    "n": 142
+   },
+   "precision": {
+    "mean": 0.8897,
+    "median": 0.9184,
+    "std": 0.0766,
+    "min": 0.6226,
+    "n": 142
+   },
+   "recall": {
+    "mean": 0.9426,
+    "median": 0.9507,
+    "std": 0.0352,
+    "min": 0.731,
+    "n": 142
+   },
+   "hd95": {
+    "mean": 3.9809,
+    "median": 3.0235,
+    "std": 2.4631,
+    "min": 0.0,
+    "n": 142
+   },
+   "assd": {
+    "mean": 0.9484,
+    "median": 0.7865,
+    "std": 0.5998,
+    "min": 0.066,
+    "n": 142
+   },
+   "slice_dice_mean": {
+    "mean": 0.9025,
+    "median": 0.9189,
+    "std": 0.0518,
+    "min": 0.7028,
+    "n": 142
+   }
+  },
+  "MRI (axial)": {
+   "dice": {
+    "mean": 0.9278,
+    "median": 0.9364,
+    "std": 0.0325,
+    "min": 0.8072,
+    "n": 94
+   },
+   "iou": {
+    "mean": 0.867,
+    "median": 0.8804,
+    "std": 0.0539,
+    "min": 0.6767,
+    "n": 94
+   },
+   "precision": {
+    "mean": 0.9183,
+    "median": 0.9279,
+    "std": 0.0479,
+    "min": 0.717,
+    "n": 94
+   },
+   "recall": {
+    "mean": 0.9394,
+    "median": 0.9492,
+    "std": 0.0357,
+    "min": 0.731,
+    "n": 94
+   },
+   "hd95": {
+    "mean": 2.9764,
+    "median": 2.6715,
+    "std": 1.5845,
+    "min": 0.0,
+    "n": 94
+   },
+   "assd": {
+    "mean": 0.7611,
+    "median": 0.656,
+    "std": 0.4518,
+    "min": 0.066,
+    "n": 94
+   },
+   "slice_dice_mean": {
+    "mean": 0.9198,
+    "median": 0.9293,
+    "std": 0.0353,
+    "min": 0.8007,
+    "n": 94
+   }
+  },
+  "MRI (coronal)": {
+   "dice": {
+    "mean": 0.8858,
+    "median": 0.8927,
+    "std": 0.0501,
+    "min": 0.772,
+    "n": 44
+   },
+   "iou": {
+    "mean": 0.7985,
+    "median": 0.8062,
+    "std": 0.0798,
+    "min": 0.6286,
+    "n": 44
+   },
+   "precision": {
+    "mean": 0.835,
+    "median": 0.8522,
+    "std": 0.0873,
+    "min": 0.6531,
+    "n": 44
+   },
+   "recall": {
+    "mean": 0.9501,
+    "median": 0.9585,
+    "std": 0.0335,
+    "min": 0.7889,
+    "n": 44
+   },
+   "hd95": {
+    "mean": 5.8406,
+    "median": 5.446,
+    "std": 2.5674,
+    "min": 1.758,
+    "n": 44
+   },
+   "assd": {
+    "mean": 1.268,
+    "median": 1.1575,
+    "std": 0.5527,
+    "min": 0.34,
+    "n": 44
+   },
+   "slice_dice_mean": {
+    "mean": 0.8709,
+    "median": 0.8825,
+    "std": 0.0594,
+    "min": 0.7028,
+    "n": 44
+   }
+  },
+  "MRI (sagittal)": {
+   "dice": {
+    "mean": 0.8682,
+    "median": 0.8907,
+    "std": 0.0734,
+    "min": 0.749,
+    "n": 4
+   },
+   "iou": {
+    "mean": 0.7743,
+    "median": 0.8035,
+    "std": 0.1099,
+    "min": 0.5988,
+    "n": 4
+   },
+   "precision": {
+    "mean": 0.8191,
+    "median": 0.8712,
+    "std": 0.1162,
+    "min": 0.6226,
+    "n": 4
+   },
+   "recall": {
+    "mean": 0.9346,
+    "median": 0.9315,
+    "std": 0.0279,
+    "min": 0.8994,
+    "n": 4
+   },
+   "hd95": {
+    "mean": 7.1318,
+    "median": 5.352,
+    "std": 3.4918,
+    "min": 4.663,
+    "n": 4
+   },
+   "assd": {
+    "mean": 1.834,
+    "median": 1.0745,
+    "std": 1.3717,
+    "min": 0.98,
+    "n": 4
+   },
+   "slice_dice_mean": {
+    "mean": 0.8453,
+    "median": 0.8642,
+    "std": 0.0776,
+    "min": 0.7241,
+    "n": 4
+   }
+  },
+  "ALL": {
+   "dice": {
+    "mean": 0.9322,
+    "median": 0.9459,
+    "std": 0.046,
+    "min": 0.749,
+    "n": 214
+   },
+   "iou": {
+    "mean": 0.8763,
+    "median": 0.8973,
+    "std": 0.0764,
+    "min": 0.5988,
+    "n": 214
+   },
+   "precision": {
+    "mean": 0.9171,
+    "median": 0.9419,
+    "std": 0.074,
+    "min": 0.6226,
+    "n": 214
+   },
+   "recall": {
+    "mean": 0.9515,
+    "median": 0.9592,
+    "std": 0.0332,
+    "min": 0.731,
+    "n": 214
+   },
+   "hd95": {
+    "mean": 3.2506,
+    "median": 2.589,
+    "std": 2.3866,
+    "min": 0.0,
+    "n": 214
+   },
+   "assd": {
+    "mean": 0.768,
+    "median": 0.6325,
+    "std": 0.5656,
+    "min": 0.066,
+    "n": 214
+   },
+   "slice_dice_mean": {
+    "mean": 0.9243,
+    "median": 0.9403,
+    "std": 0.0524,
+    "min": 0.7028,
+    "n": 214
+   }
+  }
+ }
+}
