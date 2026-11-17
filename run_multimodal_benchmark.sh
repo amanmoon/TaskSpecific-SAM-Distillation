@@ -8,7 +8,7 @@
 # Interrupted runs resume from their last validation checkpoint; finished runs are skipped.
 # Override anything with env vars, e.g.  ITERS=60000 BATCH=48 ARCHS="unet transunet" bash run_multimodal_benchmark.sh full
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/phase3_distillation"   # the scripts, ../data and runs/ are relative to phase3_distillation/
 
 MODE="${1:-full}"
 if [[ "$MODE" == "pilot" ]]; then

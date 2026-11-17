@@ -21,7 +21,7 @@
 # Logs: logs/methods_<timestamp>/<run>.log per run + sweep.log for the whole script.
 # Finished runs are skipped and interrupted runs resume, so just re-run the same command.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/phase3_distillation"   # the scripts, ../data and runs/ are relative to phase3_distillation/
 
 SIZE="${SIZE:-256}"
 CACHE="${CACHE:-../data/multimodal_cache_${SIZE}}"

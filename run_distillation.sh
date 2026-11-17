@@ -15,7 +15,7 @@
 #   MODEL_SIZE=small bash run_distillation.sh                 # 1.9 M-parameter student
 # Every step resumes / skips finished work, so the script can simply be re-run after an interruption.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/phase3_distillation"   # the scripts, ../data and runs/ are relative to phase3_distillation/
 
 SIZE="${SIZE:-256}"
 CACHE="${CACHE:-../data/multimodal_cache_${SIZE}}"

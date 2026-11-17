@@ -13,7 +13,7 @@
 # Run names are <arch>__<method>. Finished runs (train_summary.json present) are skipped, unfinished
 # ones resume from last.pt, so the script can simply be re-run.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/phase3_distillation"   # the scripts, ../data and runs/ are relative to phase3_distillation/
 
 SIZE="${SIZE:-256}"
 CACHE="${CACHE:-../data/multimodal_cache_${SIZE}}"
