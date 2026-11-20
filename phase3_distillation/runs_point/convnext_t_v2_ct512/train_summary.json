@@ -1,0 +1,41 @@
+{
+ "arch": "click_unet_v2_convnext_tiny",
+ "encoder": "convnext_tiny",
+ "context": 1,
+ "targets": "soft",
+ "train_planes": [
+  "axial"
+ ],
+ "pretrained": true,
+ "prompt": "one click per kidney",
+ "plane": "axial",
+ "training": "ground truth only",
+ "params": 32243649,
+ "best_val_score": 0.9692624253986311,
+ "best_step": 14000,
+ "iters": 40000,
+ "train_minutes": 212.56,
+ "wall_minutes": 226.81,
+ "sec_per_iter": 0.3188,
+ "modalities": [
+  "CT"
+ ],
+ "test": {
+  "raw": {
+   "CT": 0.9733294003566583
+  },
+  "tta": {
+   "CT": 0.9735617011835281
+  },
+  "tta_keep": {
+   "CT": 0.9731412115321758
+  },
+  "tta_zsmooth": {
+   "CT": 0.9723982364567003
+  },
+  "tta_keep_zsmooth": {
+   "CT": 0.971938279905288
+  }
+ },
+ "test_inference": "raw"
+}

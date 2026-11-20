@@ -1,0 +1,47 @@
+{
+ "arch": "click_unet_v2_convnext_tiny",
+ "encoder": "convnext_tiny",
+ "context": 1,
+ "targets": "soft",
+ "train_planes": [
+  "axial"
+ ],
+ "pretrained": true,
+ "prompt": "one click per kidney",
+ "plane": "axial",
+ "training": "ground truth only",
+ "params": 32243649,
+ "best_val_score": 0.9363445060013997,
+ "best_step": 20000,
+ "iters": 40000,
+ "train_minutes": 197.89,
+ "wall_minutes": 204.58,
+ "sec_per_iter": 0.2968,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "test": {
+  "raw": {
+   "CT": 0.9644340990694124,
+   "MRI": 0.9041378873036047
+  },
+  "tta": {
+   "CT": 0.9648786746735669,
+   "MRI": 0.9059435992357917
+  },
+  "tta_keep": {
+   "CT": 0.9647215547636471,
+   "MRI": 0.9058290359219248
+  },
+  "tta_zsmooth": {
+   "CT": 0.9652881887354894,
+   "MRI": 0.9063701043797755
+  },
+  "tta_keep_zsmooth": {
+   "CT": 0.9651066997280066,
+   "MRI": 0.9062038207757805
+  }
+ },
+ "test_inference": "tta_zsmooth"
+}

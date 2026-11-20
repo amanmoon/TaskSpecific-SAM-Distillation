@@ -9,7 +9,7 @@ Two kinds of student are trained:
 | Kind | Input | Output | Scripts |
 | :--- | :--- | :--- | :--- |
 | **Prompt-free** | 2.5D stack of 3 slices (256 × 256), any acquisition plane | kidney mask of the slice, assembled into a 3D volume | `train_distilled_unet.py`, `distill_*.py`, `train_multimodal.py` |
-| **Click-prompted** | one axial slice + one click per kidney (Gaussian heat map) | mask of the clicked kidney(s) | `distill_point_prompt.py`, `train_point_prompt_gt.py`, `train_point_prompt_large.py` |
+| **Click-prompted** | one axial slice (v2: 3 slices) + one click per kidney (Gaussian heat map) | mask of the clicked kidney(s) | `distill_point_prompt.py`, `train_point_prompt_gt.py`, `train_point_prompt_large.py`, `train_point_prompt_v2.py` |
 
 Run every command **from inside this folder**; default paths point to `../data/` and
 `../phase2_finetune/`. The runner scripts in the repository root (`run_*.sh`) change into this
@@ -24,7 +24,7 @@ folder themselves.
 | `distillation/` | KD library: SAM2 teacher wrapper (`teacher.py`), target building (`targets.py`), KD losses (`kd.py`), shared training loop (`trainer.py`) |
 | `multimodal_seg/` | Data loading and augmentation, model registry (`models/`), losses, metrics, sliding inference; also used by `../demo.py` |
 | `runs/` | Prompt-free runs: `distill_256/` (distilled students), `scratch_256/` (no-teacher baseline), `multimodal_pilot_128/` (CPU pilot) |
-| `runs_point/` | Click-prompted runs: `unet_2click_kd/`, `unet_2click_gt/`, `convnext_t_2click_gt/` |
+| `runs_point/` | Click-prompted runs: `unet_2click_kd/`, `unet_2click_gt/`, `convnext_t_2click_gt/`, `convnext_t_v2/` (after `run_point_v2.sh`), `convnext_t_v2_ct512/` (after `run_point_v2_ct512.sh`) |
 | `results/` | Benchmarks (`BENCHMARK.md`, `leaderboard.csv`, `per_case.csv`, qualitative figures); `test_all_256/TEST_ALL.md` has every model on one test split |
 | `logs/` | Training and test logs written by the runner scripts (git-ignored) |
 
@@ -115,8 +115,29 @@ next to the image; clicking one kidney segments only that kidney.
 | `runs_point/unet_2click_kd` | `distill_point_prompt.py` | SAM2 teacher masks + ground truth | 7.8 |
 | `runs_point/unet_2click_gt` | `train_point_prompt_gt.py` | ground truth only | 7.8 |
 | `runs_point/convnext_t_2click_gt` | `train_point_prompt_large.py` | ground truth only, ImageNet ConvNeXt-Tiny encoder, MRI contrast augmentation, EMA | 32.2 |
+| `runs_point/convnext_t_v2` | `train_point_prompt_v2.py` | as above + unbiased coverage targets (`make_soft_targets.py`), 2.5D input (3 slices), native 3D Dice model selection | 32.2 |
+| `runs_point/convnext_t_v2_ct512` | `train_point_prompt_v2.py --crop 256` | v2, CT only, at native 512 px (trained on 256 px crops of the 512 px cache) | 32.2 |
+
+Why v2 exists: the 256 px training masks are dilated by ~3 % and, on small MRI slices, shifted against
+the image, which caps any model trained on them at CT 0.978 / MRI 0.977 Dice. Most CT errors are a
+one-pixel band along the kidney boundary, and one 256 px grid pixel is 2 × 2 native CT pixels, so CT is
+also trained at its native 512 px. The full analysis is in [`DIAGNOSIS_point_unet.md`](DIAGNOSIS_point_unet.md).
+Result: CT Dice 0.963 → **0.973** on the test set (see Headline results).
+`bash ../run_point_v2_ct512.sh` (CT, 512 px) and `bash ../run_point_v2.sh` (CT + MRI, 256 px) each run
+cache / targets + training + test + benchmark.
 
 ```bash
+# CT at 512 px: a cache with exactly the split of the 256 px one (~24 GB), then train on 256 px crops
+python prepare_multimodal_data.py --size 512 --modalities CT --out ../data/multimodal_cache_512_ct \
+    --split-from ../data/multimodal_cache_256/index.json --workers 2
+python train_point_prompt_v2.py --cache-dir ../data/multimodal_cache_512_ct --modalities CT --crop 256 \
+    --out-dir runs_point/convnext_t_v2_ct512
+
+# CT + MRI at 256 px
+python make_soft_targets.py --cache-dir ../data/multimodal_cache_256 --check     # once
+python train_point_prompt_v2.py --cache-dir ../data/multimodal_cache_256 \
+    --out-dir runs_point/convnext_t_v2 --iters 40000 --batch-size 32
+
 python train_point_prompt_large.py --cache-dir ../data/multimodal_cache_256 \
     --out-dir runs_point/convnext_t_2click_gt --iters 40000 --batch-size 32
 
@@ -149,12 +170,17 @@ python benchmark_click_models.py --help
 
 | Model | Needs at inference | CT Dice | MRI Dice |
 | :--- | :--- | ---: | ---: |
+| Click U-Net v2, ConvNeXt-Tiny, CT at 512 px (`convnext_t_v2_ct512`) | 1 click per kidney | **0.973** | – (CT only) |
 | Click U-Net, ConvNeXt-Tiny (`convnext_t_2click_gt`) | 1 click per kidney | 0.963 | 0.902 |
 | Click U-Net, distilled (`unet_2click_kd`) | 1 click per kidney | 0.956 | 0.880 |
 | ResEnc U-Net, logit KD (best prompt-free) | image only | 0.956 | 0.852 |
 | U-Net, logit KD | image only | 0.953 | 0.850 |
 | U-Net, scratch (no distillation) | image only | 0.951 | 0.846 |
 
-71 CT and 94 MRI axially acquired test volumes, native resolution. The full tables, per-plane
+71 CT and 94 MRI axially acquired test volumes, native resolution. `convnext_t_v2_ct512` vs
+`convnext_t_2click_gt` on the same 71 CT volumes: Dice 0.9733 (95% CI 0.970–0.976) vs 0.9628,
++0.0105 (+0.0082 to +0.0126, Wilcoxon p < 0.0001, better on 53 / worse on 1); precision 0.951 → 0.971
+at unchanged recall 0.977; HD95 1.92 → 1.70 mm; random clicks 0.9726
+([`results/click_v2_ct512/BENCHMARK.md`](results/click_v2_ct512/BENCHMARK.md)). The full tables, per-plane
 results and the caveats are in [`TEST_ALL.md`](results/test_all_256/TEST_ALL.md) and the
 [main README](../README.md#test-results-all-models).

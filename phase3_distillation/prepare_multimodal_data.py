@@ -20,6 +20,10 @@ Examples
     # small pilot (what was run on CPU): 50 CT + the 35 MRI subjects with kidneys among s0001-s0050
     python prepare_multimodal_data.py --size 128 --out ../data/multimodal_cache_128 \
         --ct-ids train_0001-train_0050 --mri-ids s0001-s0050 --test-per-modality 10 --val-per-modality 5
+
+    # CT at native resolution (512 px) with exactly the train / val / test split of the 256 px cache
+    python prepare_multimodal_data.py --size 512 --modalities CT --out ../data/multimodal_cache_512_ct \
+        --split-from ../data/multimodal_cache_256/index.json
 """
 
 from __future__ import annotations
@@ -109,6 +113,9 @@ def main():
     ap.add_argument("--ct-test-pool", default=None,
                     help="draw CT test cases only from these ids (e.g. the SAM2-benchmarked train_0001-train_0050)")
     ap.add_argument("--mri-test-pool", default=None, help="draw MRI test cases only from these ids")
+    ap.add_argument("--split-from", default=None, metavar="INDEX_JSON",
+                    help="index.json of an existing cache: process only its cases and copy its train / val / test "
+                         "split (overrides the split options), e.g. a 512 px cache that matches the 256 px one")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -129,6 +136,14 @@ def main():
         mri = discover_mri(mri_root)
         keep = parse_ids(args.mri_ids)
         cases += [c for c in mri if keep is None or c["case_id"] in keep][: args.max_per_modality]
+    ref_split = None
+    if args.split_from:
+        ref = json.loads(Path(args.split_from).read_text())
+        ref_split = {(c["modality"], c["case_id"]): c["split"] for c in ref["cases"]}
+        cases = [c for c in cases if (c["modality"], c["case_id"]) in ref_split]
+        if args.ct_window != ref.get("ct_window", args.ct_window):
+            print(f"warning: --ct-window {args.ct_window} differs from {args.split_from} ({ref['ct_window']})")
+        print(f"--split-from {args.split_from}: keeping its {len(cases)} cases and their splits")
     print(f"Discovered {sum(c['modality'] == 'CT' for c in cases)} CT and {sum(c['modality'] == 'MRI' for c in cases)} MRI cases")
 
     jobs = [(c, out, args.size, tuple(args.ct_window)) for c in cases]
@@ -149,7 +164,11 @@ def main():
 
     rng = random.Random(args.seed)
     final = []
-    for mod in args.modalities:
+    if ref_split is not None:
+        for r in results:
+            r["split"] = ref_split[(r["modality"], r["case_id"])]
+        final = sorted(results, key=lambda r: (r["modality"], r["split"], r["case_id"]))
+    for mod in (args.modalities if ref_split is None else []):
         rs = sorted([r for r in results if r["modality"] == mod], key=lambda r: r["case_id"])
         pos = [r for r in rs if r["fg_voxels"] > 0]
         neg = [r for r in rs if r["fg_voxels"] == 0]

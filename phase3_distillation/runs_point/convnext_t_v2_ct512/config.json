@@ -1,0 +1,94 @@
+{
+ "cache_dir": "../data/multimodal_cache_512_ct",
+ "out_dir": "runs_point/convnext_t_v2_ct512",
+ "eval_only": false,
+ "encoder": "convnext_tiny",
+ "no_pretrained": false,
+ "context": 1,
+ "init_from": null,
+ "modalities": [
+  "CT"
+ ],
+ "targets": "soft",
+ "dice": "slice",
+ "click_sigma": 10.0,
+ "side_gap": 16,
+ "min_area": 16,
+ "min_click_area": 16,
+ "one_click_p": 0.2,
+ "uniform_click_p": 0.6,
+ "click_margin": 2.0,
+ "crop": 256,
+ "train_planes": [
+  "axial"
+ ],
+ "mri_frac": 0.6,
+ "no_aug": false,
+ "aug_scale": 1.35,
+ "aug_rot": 15.0,
+ "curve_p": 0.5,
+ "bias_p": 0.3,
+ "lowres_p": 0.25,
+ "ct_aug_scale": 0.2,
+ "iters": 40000,
+ "batch_size": 32,
+ "lr": 0.0005,
+ "encoder_lr_mult": 0.2,
+ "weight_decay": 0.05,
+ "warmup_frac": 0.05,
+ "ema": 0.999,
+ "val_every": 2000,
+ "val_max_cases": null,
+ "eval_batch": 8,
+ "workers": 6,
+ "threads": null,
+ "device": "cuda",
+ "amp": "bf16",
+ "seed": 42,
+ "resume": true,
+ "arch": "click_unet_v2_convnext_tiny",
+ "model_module": "train_point_prompt_v2",
+ "in_ch": 4,
+ "img_size": 512,
+ "model_size": null,
+ "model_kwargs": {},
+ "prompt": "point",
+ "max_clicks": 2,
+ "plane": "axial",
+ "slice_axis": 2,
+ "params": 32243649,
+ "pretrained": true,
+ "inference": {
+  "tta": false,
+  "keep_clicked": false,
+  "zsmooth": false,
+  "chosen_on": "val",
+  "variant": "raw"
+ },
+ "input_channels": [
+  "slices z-1..z+1",
+  "max of one Gaussian per click (sigma 10.0 px)"
+ ],
+ "click_order": "(row, col) on the S x S slice = (canonical x, canonical y) after centre-pad + resize",
+ "preprocessing": {
+  "ct_window": [
+   -200.0,
+   300.0
+  ],
+  "mri_percentiles": [
+   0.5,
+   99.5
+  ],
+  "note": "multimodal_seg.data.normalize -> square_resize -> uint8, as the cache"
+ },
+ "display_name": "Click U-Net v2 (convnext_tiny, 2.5D \u00b11, soft targets, 512 px, CT only)",
+ "family": "CNN encoder-decoder, click prompts, trained on ground truth",
+ "teacher": null,
+ "training": "ground truth only (soft targets, BCE + slice Dice), EMA",
+ "n_train_cases": {
+  "CT": 253
+ },
+ "n_val_cases": {
+  "CT": 36
+ }
+}

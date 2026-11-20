@@ -143,6 +143,7 @@ class PointPromptSegmenter:
         self.keep_clicked_default = bool(defaults.get("keep_clicked", False))
         self.size = int(c["img_size"])
         self.sigma = float(c["click_sigma"])
+        self.context = int(c.get("context", 0) or 0)  # 2.5D runs (train_point_prompt_v2.py): slices k-c..k+c
         pp = c.get("preprocessing") or {}
         self.ct_window = tuple(pp.get("ct_window") or (-200.0, 300.0))
         self.mri_pct = tuple(pp.get("mri_percentiles") or (0.5, 99.5))
@@ -152,22 +153,36 @@ class PointPromptSegmenter:
         so pass the whole volume, not one slice)."""
         return normalize(data, modality, ct_window=self.ct_window, mri_pct=self.mri_pct)
 
+    def context_stack(self, vol01: np.ndarray, k: int, axis: int = AXIAL_AXIS) -> np.ndarray:
+        """Slices k-context..k+context (edge-clamped) of a normalised canonical volume -> (C, H, W)."""
+        d = vol01.shape[axis]
+        idx = [min(max(k + o, 0), d - 1) for o in range(-self.context, self.context + 1)]
+        return np.stack([np.take(vol01, i, axis=axis) for i in idx])
+
     @torch.no_grad()
-    def predict_slice(self, slice01: np.ndarray, clicks: Sequence[Click], return_grid: bool = False):
+    def predict_slice(self, slice01: np.ndarray, clicks: Sequence[Click], return_grid: bool = False,
+                      stack01: np.ndarray = None):
         """slice01: (H, W) in [0, 1] (normalize_volume output); clicks: one (row, col) per kidney in its
-        pixels. Returns the (H, W) kidney probability (and the S x S probability + grid clicks)."""
+        pixels. Returns the (H, W) kidney probability (and the S x S probability + grid clicks).
+        2.5D runs also need stack01 = context_stack(vol01, k) (slices k-c..k+c); without it the slice
+        is repeated, which works but loses the 3D context."""
         clicks = list(clicks)
         if not 1 <= len(clicks) <= self.max_clicks:
             raise ValueError(f"this model takes 1 to {self.max_clicks} clicks, got {len(clicks)}")
         h, w = slice01.shape
-        x = np.round(square_resize(np.asarray(slice01, np.float32)[None], self.size, False) * 255).astype(np.uint8)
+        n_img = 2 * self.context + 1
+        if stack01 is None:
+            stack01 = np.repeat(np.asarray(slice01, np.float32)[None], n_img, axis=0)
+        elif len(stack01) != n_img:
+            raise ValueError(f"this run takes {n_img} slices (context {self.context}), got {len(stack01)}")
+        x = np.round(square_resize(np.asarray(stack01, np.float32), self.size, False) * 255).astype(np.uint8)
         grid_clicks = [native_to_grid(r, c, h, w, self.size) for r, c in clicks]
         pts = torch.zeros(1, self.max_clicks, 2, device=self.device)
         valid = torch.zeros(1, self.max_clicks, device=self.device)
         for j, rc in enumerate(grid_clicks):
             pts[0, j] = torch.tensor(rc)
             valid[0, j] = 1.0
-        xt = torch.from_numpy(x).to(self.device)[None].float() / 255.0  # (1, 1, S, S)
+        xt = torch.from_numpy(x).to(self.device)[None].float() / 255.0  # (1, C, S, S)
         with autocast_ctx(self.device, self.amp):
             if "max_clicks" in self.cfg:
                 inp = make_input(xt, pts, valid, self.sigma)
@@ -280,7 +295,7 @@ def main():
     t0 = time.time()
     vol01 = seg.normalize_volume(data, args.modality)
     slice01 = np.ascontiguousarray(vol01[:, :, k])  # == multimodal_seg.data.to_slices(vol01, 2)[k]
-    prob = seg.predict_slice(slice01, clicks)
+    prob = seg.predict_slice(slice01, clicks, stack01=seg.context_stack(vol01, k) if seg.context else None)
     mask2d = prob >= args.threshold
     if keep_clicked and mask2d.any():
         mask2d = clicked_components(mask2d, clicks, max_dist=10 * max(slice01.shape) / seg.size)

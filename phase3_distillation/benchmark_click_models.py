@@ -20,7 +20,8 @@ so the numbers compare directly. The click models are axial-only, so only test v
 axially are used (CT 71 of 72, MRI 94 of 142).
 
 Inference: each run's own default (config.json "inference": flip TTA + keep-clicked blobs for
-train_point_prompt_large.py runs, plain forward for the U-Net runs). --variants raw adds a row
+train_point_prompt_large.py runs, the validation-chosen setting incl. z-smoothing for
+train_point_prompt_v2.py runs, plain forward for the U-Net runs). 2.5D runs get their context slices. --variants raw adds a row
 without TTA / post-processing for runs whose default uses them.
 
 Outputs (in --out-dir): per_case.csv (same columns as benchmark_multimodal.py, so compare_runs.py
@@ -31,6 +32,13 @@ per_run/<name>.csv (cached; recomputed when best.pt is newer).
         --runs runs_point/unet_2click_kd runs_point/unet_2click_gt runs_point/convnext_t_2click_gt \
         --clicks centre random --out-dir results/test_all_256/click \
         --compare unet_2click_gt:unet_2click_kd unet_2click_gt:convnext_t_2click_gt
+
+    # runs on different grids (same split): each run is tested on the cache of its own grid size;
+    # the oracle's smallest clicked piece keeps its physical size (4 px at 256 = 16 px at 512)
+    python benchmark_click_models.py --cache-dir ../data/multimodal_cache_256 \
+        --extra-cache-dirs ../data/multimodal_cache_512_ct \
+        --runs runs_point/convnext_t_2click_gt runs_point/convnext_t_v2_ct512 --out-dir results/click_v2_ct512 \
+        --compare convnext_t_2click_gt:convnext_t_v2_ct512
 """
 
 from __future__ import annotations
@@ -48,7 +56,7 @@ import torch
 from compare_runs import paired
 from distill_point_prompt import (AXIAL_AXIS, MAX_CLICKS, centre_click, kidney_instances, main_logit, make_input,
                                   sample_click)
-from multimodal_seg.data import load_index, load_native_gt, select
+from multimodal_seg.data import load_cache_meta, load_index, load_native_gt, select, stack_context
 from multimodal_seg.inference import autocast_ctx, to_native
 from multimodal_seg.metrics import all_metrics
 from multimodal_seg.models import build_model, count_params
@@ -76,9 +84,10 @@ def wrap(model, cfg, raw: bool):
     inf = cfg.get("inference") or {}
     if raw or not (inf.get("tta") or inf.get("keep_clicked")):
         return model
-    from train_point_prompt_large import inference_model
-
-    return inference_model(model, bool(inf.get("tta")), bool(inf.get("keep_clicked")))
+    module = importlib.import_module(cfg["model_module"]) if cfg.get("model_module") else None
+    if module is None or not hasattr(module, "inference_model"):
+        module = importlib.import_module("train_point_prompt_large")
+    return module.inference_model(model, bool(inf.get("tta")), bool(inf.get("keep_clicked")))
 
 
 def oracle_clicks(msk_z: np.ndarray, cfg: dict, mode: str, rng, min_area: int):
@@ -90,9 +99,12 @@ def oracle_clicks(msk_z: np.ndarray, cfg: dict, mode: str, rng, min_area: int):
 
 
 @torch.no_grad()
-def predict_volume(net, cfg, vol, msk, device, amp, mode, rng, min_area, batch):
-    """Cache volume (D, S, S) uint8 + cache GT -> (prob (D, S, S), clicked slices, clicks)."""
+def predict_volume(net, cfg, vol, msk, device, amp, mode, rng, min_area, batch, raw: bool = False):
+    """Cache volume (D, S, S) uint8 + cache GT -> (prob (D, S, S), clicked slices, clicks).
+    2.5D runs (config "context" > 0) get slices z-context..z+context; runs whose "inference" has
+    zsmooth (train_point_prompt_v2.py) average neighbouring clicked slices unless raw."""
     prob = np.zeros(vol.shape, np.float32)
+    context = int(cfg.get("context", 0) or 0)
     items = []
     for z in np.where(msk.reshape(len(msk), -1).any(1))[0]:
         clicks = oracle_clicks(np.asarray(msk[z]), cfg, mode, rng, min_area)
@@ -100,7 +112,7 @@ def predict_volume(net, cfg, vol, msk, device, amp, mode, rng, min_area, batch):
             items.append((int(z), clicks[:MAX_CLICKS]))
     for s in range(0, len(items), batch):
         chunk = items[s:s + batch]
-        x = torch.from_numpy(np.stack([vol[z] for z, _ in chunk])).to(device)[:, None].float() / 255.0
+        x = torch.from_numpy(np.stack([stack_context(vol, z, context) for z, _ in chunk])).to(device).float() / 255.0
         pts = torch.zeros(len(chunk), MAX_CLICKS, 2, device=device)
         val = torch.zeros(len(chunk), MAX_CLICKS, device=device)
         for i, (_, cl) in enumerate(chunk):
@@ -112,6 +124,11 @@ def predict_volume(net, cfg, vol, msk, device, amp, mode, rng, min_area, batch):
         p = torch.sigmoid(logit.float())[:, 0].cpu().numpy()
         for i, (z, _) in enumerate(chunk):
             prob[z] = p[i]
+    if not raw and (cfg.get("inference") or {}).get("zsmooth") and items:
+        from train_point_prompt_v2 import zsmooth_stack
+
+        zs = [z for z, _ in items]
+        prob[zs] = zsmooth_stack(prob[zs], zs)
     return prob, len(items), sum(len(c) for _, c in items)
 
 
@@ -126,7 +143,11 @@ def bootstrap_ci(v, n=2000, seed=0):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cache-dir", required=True)
+    ap.add_argument("--cache-dir", required=True,
+                    help="cache to test on. A run trained on another grid size (config.json img_size) is tested on the "
+                         "cache of its size from --extra-cache-dirs or its own config.json cache_dir")
+    ap.add_argument("--extra-cache-dirs", nargs="*", default=[],
+                    help="caches of other grid sizes with the same split, e.g. ../data/multimodal_cache_512_ct")
     ap.add_argument("--runs", nargs="+", required=True, help="click-model run directories (runs_point/...)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--split", default="test")
@@ -135,7 +156,8 @@ def main():
     ap.add_argument("--variants", nargs="+", default=["default"], choices=["default", "raw"],
                     help="'raw' adds rows <run>__raw without TTA / keep-clicked (only for runs that use them)")
     ap.add_argument("--min-click-area", type=int, default=4,
-                    help="smallest kidney cross-section (px on the cache grid) that gets a click")
+                    help="smallest kidney cross-section that gets a click, in px of a 256 px grid "
+                         "(scaled by (S / 256)^2 for a run on an S px grid, i.e. the same physical size)")
     ap.add_argument("--threshold", type=float, default=0.5)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--seed", type=int, default=0)
@@ -152,10 +174,30 @@ def main():
     if amp == "auto":
         amp = ("bf16" if torch.cuda.is_bf16_supported() else "fp16") if device.type == "cuda" else "none"
 
-    all_cases = select(load_index(Path(args.cache_dir)), args.split, None)
-    cases = [c for c in all_cases if c.axis == AXIAL_AXIS]
-    print(f"{len(cases)} axial {args.split} volumes (of {len(all_cases)}): "
-          + ", ".join(f"{m}={sum(c.modality == m for c in cases)}" for m in ("CT", "MRI")))
+    caches = {}
+
+    def cases_of(cache_dir):
+        """(grid size, axial cases of the split) of one cache, loaded once."""
+        key = str(Path(cache_dir).resolve())
+        if key not in caches:
+            all_cases = select(load_index(Path(cache_dir)), args.split, None)
+            cs = [c for c in all_cases if c.axis == AXIAL_AXIS]
+            size = int(load_cache_meta(Path(cache_dir))["size"])
+            print(f"{cache_dir} ({size} px): {len(cs)} axial {args.split} volumes (of {len(all_cases)}): "
+                  + ", ".join(f"{m}={sum(c.modality == m for c in cs)}" for m in ("CT", "MRI")))
+            caches[key] = (size, cs)
+        return caches[key]
+
+    def cache_for(cfg, run_path):
+        size = int(cfg["img_size"])
+        cands = [args.cache_dir, *args.extra_cache_dirs] + ([cfg["cache_dir"]] if cfg.get("cache_dir") else [])
+        for d in cands:
+            if (Path(d) / "index.json").exists() and int(load_cache_meta(Path(d))["size"]) == size:
+                return d
+        raise SystemExit(f"{run_path} was trained on a {size} px grid but none of {cands} is a {size} px cache; "
+                         f"pass it with --extra-cache-dirs")
+
+    cases_of(args.cache_dir)
     out = Path(args.out_dir)
     (out / "per_run").mkdir(parents=True, exist_ok=True)
     gts = {}
@@ -166,10 +208,13 @@ def main():
             print(f"skip {run_path}: no best.pt")
             continue
         model, cfg, state = load_click_run(run_path, device)
+        size, cases = cases_of(cache_for(cfg, run_path))
+        min_area = max(1, int(round(args.min_click_area * (size / 256) ** 2)))
         if not (run_path / "train_summary.json").exists():
             print(f"note: {run_path.name} has no train_summary.json - training may still be running; "
                   f"testing its current best.pt (step {state.get('step')})")
-        has_extras = bool((cfg.get("inference") or {}).get("tta") or (cfg.get("inference") or {}).get("keep_clicked"))
+        inf0 = cfg.get("inference") or {}
+        has_extras = bool(inf0.get("tta") or inf0.get("keep_clicked") or inf0.get("zsmooth"))
         for variant in args.variants:
             if variant == "raw" and not has_extras:
                 continue
@@ -177,8 +222,9 @@ def main():
             for mode in args.clicks:
                 name = run_path.name + ("" if variant == "default" else "__raw") + ("" if mode == "centre" else "__random")
                 inf = cfg.get("inference") or {}
-                label = (cfg.get("display_name") or cfg["arch"]) + (
-                    "" if variant == "raw" or not has_extras else " +TTA +keep-clicked") + (
+                extras = "".join(t for t, on in ((" +TTA", inf0.get("tta")), (" +keep-clicked", inf0.get("keep_clicked")),
+                                                 (" +z-smoothing", inf0.get("zsmooth"))) if on)
+                label = (cfg.get("display_name") or cfg["arch"]) + ("" if variant == "raw" else extras) + (
                     ", random clicks" if mode == "random" else "")
                 info[name] = dict(run=name, model=label, params_M=round(count_params(model) / 1e6, 2),
                                   prompt="1 click per kidney", best_step=state.get("step"),
@@ -203,7 +249,8 @@ def main():
                         torch.cuda.synchronize()
                     t0 = time.time()
                     prob, n_sl, n_cl = predict_volume(net, cfg, vol, msk, device, amp, mode, rng,
-                                                      args.min_click_area, args.batch)
+                                                      min_area, max(1, int(round(args.batch * (256 / size) ** 2))),
+                                                      raw=(variant == "raw"))
                     if device.type == "cuda":
                         torch.cuda.synchronize()
                     dt = time.time() - t0

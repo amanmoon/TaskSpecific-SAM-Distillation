@@ -11,7 +11,10 @@ Run from the project root:
 Every run directory under phase3_distillation/runs/ that has a config.json + best.pt shows up
 as a selectable model (distilled students, scratch baselines, pilot models ...). Held-out test
 cases listed in the slice-cache index (data/multimodal_cache_*/index.json) are offered as
-one-click examples with their ground truth, so Dice can be shown live.
+one-click examples with their ground truth, so Dice can be shown live. An uploaded scan that is
+one of the dataset's images (same file, or a dataset file name such as train_0040_0000.nii.gz or
+s0040) gets its ground-truth mask attached automatically (--no-auto-gt switches this off); the
+ground truth is then shown as its own panel and every model is scored against it.
 
 Click-prompted models (phase3_distillation/runs_point/: distill_point_prompt.py,
 train_point_prompt_gt.py, train_point_prompt_large.py) are listed too. They segment one axial
@@ -31,6 +34,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import importlib
 import json
 import math
@@ -315,6 +319,60 @@ def _raw_case_paths(modality: str, case_id: str, data_root: Path) -> Optional[di
     return None
 
 
+class GroundTruthFinder:
+    """Finds the ground-truth mask of an uploaded scan in data/: first the exact same file (size, then
+    SHA-1 of the bytes, so renamed files are found too), then a dataset case id in the file name
+    (train_0040_0000.nii.gz, subtask2_..., s0040). The dataset is indexed by file size on first use."""
+
+    def __init__(self, data_root: Path):
+        self.data_root = data_root
+        self._by_size: Optional[Dict[int, List[Tuple[str, str, Path]]]] = None
+        self._lock = threading.Lock()
+
+    def _index(self) -> Dict[int, List[Tuple[str, str, Path]]]:
+        with self._lock:
+            if self._by_size is None:
+                by_size: Dict[int, List[Tuple[str, str, Path]]] = {}
+                ct_root = self.data_root / "CT" / "AbdomenCT-1K"
+                for img in sorted(ct_root.glob("Subtask*/TrainImage/*.nii*")):
+                    stem = re.sub(r"(_0000)?\.nii(\.gz)?$", "", img.name)
+                    sub = img.parent.parent.name
+                    cid = stem if sub == "Subtask1" else f"{sub.lower()}_{stem}"
+                    by_size.setdefault(img.stat().st_size, []).append(("CT", cid, img))
+                mri_root = self.data_root / "MRI"
+                for img in sorted(mri_root.rglob("mri.nii*")) if mri_root.exists() else []:
+                    by_size.setdefault(img.stat().st_size, []).append(("MRI", img.parent.name, img))
+                self._by_size = by_size
+            return self._by_size
+
+    @staticmethod
+    def _sha1(path: Path) -> str:
+        h = hashlib.sha1()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 22), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    def find(self, upload: Path, name: str) -> Optional[dict]:
+        """-> _raw_case_paths(...) plus modality / case_id / how, or None."""
+        cands = self._index().get(upload.stat().st_size, [])
+        if cands:
+            digest = self._sha1(upload)
+            for mod, cid, img in cands:
+                if self._sha1(img) == digest:
+                    paths = _raw_case_paths(mod, cid, self.data_root)
+                    if paths and paths["masks"]:
+                        return dict(paths, modality=mod, case_id=cid, how="same file as")
+        stem = re.sub(r"\.nii(\.gz)?$", "", name, flags=re.I)
+        for mod, pattern in (("CT", r"(subtask\d+_)?[A-Za-z]+_\d{4}"), ("MRI", r"s\d{4}")):
+            m = re.search(rf"(?<![A-Za-z0-9])({pattern})(?:_0000)?(?![0-9])", stem)
+            if m:
+                paths = _raw_case_paths(mod, m.group(1), self.data_root)
+                if paths and paths["masks"]:
+                    return dict(paths, modality=mod, case_id=m.group(1), how="file name matches")
+        return None
+
+
 def discover_examples(runs: Dict[str, RunInfo], data_root: Path, splits=("test",)) -> Dict[str, dict]:
     out: Dict[str, dict] = {}
     caches = sorted({r.cfg.get("cache_dir") for r in runs.values() if r.cfg.get("cache_dir")})
@@ -414,6 +472,7 @@ class Volume:
                     display=dict(shape=list(dshape), stride=self.stride,
                                  spacing=[float(s) * self.stride for s in self.spacing]),
                     has_gt=self.gt is not None, gt_name=self.gt_name, gt_ml=gt_ml,
+                    gt_auto=bool(self.gt is not None and self.source.get("gt_found")),
                     results=sorted(self.results))
 
 
@@ -424,6 +483,7 @@ class Server:
         self.runs = discover_runs(Path(args.runs_root), Path(args.results_root))
         self.runs.update(discover_click_runs(Path(args.point_runs_root), Path(args.results_root)))
         self.examples = discover_examples(self.runs, Path(args.data_root))
+        self.gt_finder = None if args.no_auto_gt else GroundTruthFinder(Path(args.data_root))
         self.volumes: "OrderedDict[str, Volume]" = OrderedDict()
         self.models: "OrderedDict[str, tuple]" = OrderedDict()
         self.jobs: Dict[str, dict] = {}
@@ -554,9 +614,28 @@ class Server:
                      orig_affine=orig.affine, orig_header=orig.header.copy(),
                      canon_ornt=nib.io_orientation(canon.affine), orig_ornt=nib.io_orientation(orig.affine),
                      stacks=stacks, display_image=display_image, stride=stride)
+        if not source.get("masks") and source.get("tmpdir") and self.gt_finder is not None \
+                and not source.get("gt_searched"):
+            job["message"] = "Looking for the ground truth in the dataset"
+            source["gt_searched"] = True        # a re-load (other modality) does not search again
+            try:
+                hit = self.gt_finder.find(Path(source["image"]), name)
+            except OSError:
+                hit = None
+            if hit is not None:
+                source.update(masks=hit["masks"], gt_label=hit["gt_label"],
+                              gt_found=f"{hit['how']} {hit['modality']} {hit['case_id']}")
         if source.get("masks"):
             job["message"] = "Reading ground truth"
-            self._attach_gt(vol, source["masks"], source.get("gt_label"))
+            try:
+                self._attach_gt(vol, source["masks"], source.get("gt_label"))
+            except ValueError as e:
+                if not source.get("gt_found"):
+                    raise
+                print(f"[demo] ground truth found by {source['gt_found']} does not fit the scan: {e}")
+                source.update(masks=[], gt_found=None)
+            if source.get("gt_found"):
+                vol.gt_name = f"{vol.gt_name} ({source['gt_found']})"
         self._store_volume(vol)
         return vol.public()
 
@@ -616,9 +695,10 @@ class Server:
         inf = cfg.get("inference") or {}
         net = model
         if not self.args.click_raw and (inf.get("tta") or inf.get("keep_clicked")):
-            from train_point_prompt_large import inference_model
-
-            net = inference_model(model, bool(inf.get("tta")), bool(inf.get("keep_clicked")))
+            module = importlib.import_module(cfg["model_module"]) if cfg.get("model_module") else None
+            if module is None or not hasattr(module, "inference_model"):  # U-Net click runs
+                module = importlib.import_module("train_point_prompt_large")
+            net = module.inference_model(model, bool(inf.get("tta")), bool(inf.get("keep_clicked")))
         return model, net
 
     def get_model(self, run: RunInfo):
@@ -727,11 +807,14 @@ class Server:
         L = click_lib()
         k_max = max(1, int(cfg.get("max_clicks", 1)))
         sigma = float(cfg["click_sigma"])
+        context = int(cfg.get("context", 0) or 0)  # 2.5D click runs (train_point_prompt_v2.py)
+        d = stack.shape[0]
         out: Dict[int, np.ndarray] = {}
         batch = self.args.batch
         for s in range(0, len(items), batch):
             chunk = items[s:s + batch]
-            x = torch.from_numpy(np.stack([stack[z] for z, _ in chunk])).to(self.device)[:, None].float() / 255.0
+            x = torch.from_numpy(np.stack([stack[[min(max(z + o, 0), d - 1) for o in range(-context, context + 1)]]
+                                           for z, _ in chunk])).to(self.device).float() / 255.0
             pts = np.zeros((len(chunk), k_max, 2), np.float32)
             val = np.zeros((len(chunk), k_max), np.float32)
             for i, (_, clicks) in enumerate(chunk):
@@ -1169,6 +1252,7 @@ class Handler(BaseHTTPRequestHandler):
                     prev = list(vol.source.get("masks") or []) if append else []
                     vol.source["masks"] = prev + [tmp_name]
                     vol.source["gt_label"] = None
+                    vol.source["gt_found"] = None
                     return vol.public()
                 self._json(app.start_job("gt", attach))
             elif path == "/api/run":
@@ -1224,6 +1308,8 @@ def main():
                     help="run click models without their flip TTA / keep-clicked extras (about 3x faster)")
     ap.add_argument("--results-root", default=str(PHASE3 / "results"))
     ap.add_argument("--data-root", default=str(ROOT / "data"))
+    ap.add_argument("--no-auto-gt", action="store_true",
+                    help="do not look up the ground-truth mask of uploaded scans in --data-root")
     ap.add_argument("--max-volumes", type=int, default=3, help="scans kept in memory")
     ap.add_argument("--max-models", type=int, default=8, help="models kept loaded")
     ap.add_argument("--max-display-voxels", type=int, default=80_000_000,

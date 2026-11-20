@@ -882,6 +882,7 @@ async function loadFile(file) {
     const vol = await pollJob(job, (j) => setLoading(file.name, j.message, 0.5 + 0.5 * j.progress));
     $("example").value = "";
     await openVolume(vol);
+    if (vol.gt_auto) toast(`Ground truth found in the dataset: ${vol.gt_name}. It is shown as its own panel and the models are scored against it.`, "info");
   } catch (e) { toast(e.message); clearLoading(); }
 }
 

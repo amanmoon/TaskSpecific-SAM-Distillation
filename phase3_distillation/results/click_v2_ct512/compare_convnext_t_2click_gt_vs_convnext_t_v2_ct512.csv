@@ -1,0 +1,2 @@
+group,n,A,B,diff,ci_low,ci_high,wilcoxon_p,better,worse
+CT,71,0.9628,0.9733,0.0105,0.0082,0.0126,0.0,53,1
