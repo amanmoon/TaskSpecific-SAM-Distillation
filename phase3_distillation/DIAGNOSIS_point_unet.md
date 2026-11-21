@@ -1,24 +1,25 @@
-# Why the click U-Net stops at CT 0.963 / MRI 0.902, and what changes it
+# Why the click U-Net stopped at CT 0.963 / MRI 0.902, and what changed it
 
-Model analysed: `runs_point/convnext_t_2click_gt` (best click run). Metric: Dice per test volume at
-native resolution, oracle centre click per kidney on every kidney slice (`benchmark_click_models.py`),
-71 CT + 94 MRI axial test volumes. Every number below was recomputed from the cache files; a CPU
-re-run of the model reproduces the reported per-case Dice to within 0.0002.
+Model analysed: `runs_point/convnext_t_2click_gt` (the best click run at the time). Metric: Dice per
+test volume at native resolution, oracle centre click per kidney on every kidney slice
+(`benchmark_click_models.py`), 71 CT + 94 MRI axial test volumes. Every number below was recomputed
+from the cache files; a CPU re-run of the model reproduces the reported per-case Dice to within 0.0002.
 
 **Short version.** CT errors are almost all a one-pixel band along the kidney boundary, and the
 256 px grid is too coarse for that band: one grid pixel is 2 × 2 native CT pixels. The training
 masks are also 3 % too large. Unbiased targets remove that bias but, on their own, add only ~0.001
-Dice. The change that can take CT to about 0.98 is training and predicting CT at its native 512 px
-(`run_point_v2_ct512.sh`). MRI is limited by its labels; 0.92–0.93 is a realistic aim, not 0.98.
+Dice. Training and predicting CT at its native 512 px took CT from 0.963 to **0.973**
+(`convnext_t_v2_ct512`). MRI is limited by its labels: with one click it stayed near 0.906, and only
+correction clicks (Click U-Net v3, [`MRI_v3.md`](MRI_v3.md)) took it to **0.933** (§7).
 
-## 1. With the current training masks no model can reach 98 %
+## 1. With the 256 px training masks no model can reach 98 %
 
 Every model is trained against `<case>_msk.npy` on the 256 px grid and scored after mapping its output
 back to native resolution. A model that reproduced those masks *perfectly* would score:
 
 | | CT | MRI |
 |---|---:|---:|
-| Perfect model, current 256 px masks | **0.978** | **0.977** |
+| Perfect model, 256 px masks | **0.978** | **0.977** |
 | Perfect model, coverage targets (`make_soft_targets.py`) | 0.993 | 0.992 |
 | Perfect model, 512 px CT cache (native) | 1.000 | – |
 | `convnext_t_2click_gt` | 0.963 | 0.902 |
@@ -132,10 +133,10 @@ no resampling loss, and one grid pixel is one native pixel. Two bounds, from the
 * if it keeps its accuracy *in pixels*, the boundary band halves and CT Dice ≈ **0.983** (the 22 % of
   errors away from the boundary stay).
 
-So 0.98 is within reach for CT, but not guaranteed; the 512 px run decides. Training on 256 px crops
-of the 512 px slices keeps the cost per step of the current runs.
+So 0.98 was within reach for CT, but not guaranteed. Training on 256 px crops of the 512 px slices
+keeps the cost per step of the 256 px runs. The 512 px run reached 0.973, the lower bound (§7).
 
-## 5. What the new code does
+## 5. What v2 changes
 
 `train_point_prompt_v2.py`:
 
@@ -161,22 +162,15 @@ runs and apply the chosen z-smoothing. Old runs behave exactly as before.
 
 ## 6. Run it
 
+From the project root:
+
 ```bash
 bash run_point_v2_ct512.sh   # CT at 512 px: cache (once, ~24 GB) + train on 256 px crops + test + benchmark vs the old run
 bash run_point_v2.sh         # CT + MRI at 256 px: coverage targets (once) + train + test + benchmark vs the old run
 ```
 
-Both resume where they stopped and write their logs to `phase3_distillation/logs/`. Suggested order:
-
-1. `run_point_v2_ct512.sh`: the CT experiment. Training steps cost the same as the 256 px runs (≈ 3.5 h
-   for 40 k steps on the GPU that trained `convnext_t_2click_gt`); validation and test run on whole
-   512 px slices, so add roughly an hour. Building the 512 px cache reads every CT NIfTI once.
-2. `run_point_v2.sh`: MRI (and CT at 256 px for comparison). A quicker first check (≈ 1 h):
-   `EXTRA="--init-from runs_point/convnext_t_2click_gt" ITERS=10000 NAME=convnext_t_v2_ft bash run_point_v2.sh`.
-3. `EXTRA="--train-planes axial coronal sagittal" NAME=convnext_t_v2_allplanes bash run_point_v2.sh`: more MRI patients.
-4. If CT at 512 px stops just short of 0.98: `ENCODER=convnext_small NAME=convnext_s_v2_ct512 bash run_point_v2_ct512.sh`.
-
-Step by step, from `phase3_distillation/`:
+Both resume where they stopped and write their logs to `phase3_distillation/logs/`. Step by step,
+from `phase3_distillation/`:
 
 ```bash
 python prepare_multimodal_data.py --size 512 --modalities CT --out ../data/multimodal_cache_512_ct \
@@ -187,16 +181,24 @@ python make_soft_targets.py --cache-dir ../data/multimodal_cache_256 --check
 python train_point_prompt_v2.py --cache-dir ../data/multimodal_cache_256 --out-dir runs_point/convnext_t_v2
 ```
 
-## 7. What to expect
+## 7. Outcome
 
-* **CT.** At 256 px, v2 should add little: the check in §4 puts the targets at about +0.001, and the
-  2.5D input and model selection are untested, so expect roughly 0.965–0.97. At 512 px the estimate
-  is 0.972–0.983. For reference, the KiTS19 winner scored 0.974 kidney Dice
-  ([Heller et al.](https://www.frontiersin.org/articles/10.3389/fdgth.2021.797607/pdf)), although that
-  task had no clicks and its kidney label includes tumours.
-* **MRI.** 98 % is not realistic with TotalSegmentator-MRI labels. Roughly one in six of the 94 test
-  volumes is limited by annotation convention, incomplete labels or a kidney cut by the field of
-  view, and even the 217 M-parameter SAM2 teacher with a ground-truth box reaches 0.928. For comparison,
-  MRSegmentator reports kidney Dice of 0.77 (left) / 0.88 (right) on the TotalSegmentator-MRI test
-  data ([Häntze et al.](https://arxiv.org/pdf/2405.06463)). A realistic aim is 0.92–0.93.
-  Report the subset with ≥ 10 kidney slices separately (current model: 0.912 there).
+| Test, 71 CT / 94 MRI axial volumes | Estimate before training | Result |
+|---|---|---:|
+| CT, v2 at 256 px (`convnext_t_v2`) | about 0.965–0.97 | 0.965 |
+| CT, v2 at 512 px (`convnext_t_v2_ct512`) | 0.972–0.983 | **0.973** |
+| MRI, v2 at 256 px (`convnext_t_v2`) | aim 0.92–0.93 | 0.906 |
+| MRI, v3 with up to 3 correction clicks per slice (`v3_corr`) | – | **0.933** |
+
+CT at 512 px landed at the lower bound of §4: the resampling loss is gone, but the boundary is not
+sharper in millimetres. With one click per kidney, MRI moved only from 0.902 to 0.906, and none of the
+one-click changes tried in v3 (more MRI patients, 5 slices, boundary loss, Swin-T) moved it further;
+the label problems of §2 cap it. Correction clicks let the user supply what the image cannot, a
+kidney's real extent and the label convention: MRI 0.933 with about 1.2 extra clicks per kidney slice
+([`MRI_v3.md`](MRI_v3.md)). On the 80 MRI volumes with at least 10 kidney slices, Dice went from 0.912
+(`convnext_t_2click_gt`) to 0.917 (`v3_base`) and 0.941 (`v3_corr` with corrections).
+
+For reference, the KiTS19 winner scored 0.974 kidney Dice on CT
+([Heller et al.](https://www.frontiersin.org/articles/10.3389/fdgth.2021.797607/pdf)), without clicks
+and with tumours inside the kidney label, and MRSegmentator reports kidney Dice of 0.77 (left) /
+0.88 (right) on the TotalSegmentator-MRI test data ([Häntze et al.](https://arxiv.org/pdf/2405.06463)).

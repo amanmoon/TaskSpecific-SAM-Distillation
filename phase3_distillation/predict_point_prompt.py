@@ -10,6 +10,11 @@ student trained by distill_point_prompt.py.
     # a slice that shows only one kidney: one click
     python predict_point_prompt.py ... --voxel 330 250 12 --output preds/train_0001_z12.nii.gz
 
+    # runs trained with --prompt corrective (train_point_prompt_v3.py): add correction clicks on the
+    # same slice, positive (--voxel, more kidney here) and negative (--neg-voxel, not kidney here)
+    python predict_point_prompt.py --run runs_point/v3_corr --modality MRI --input scan.nii.gz \
+        --voxel 120 150 40 --voxel 200 150 40 --voxel 215 170 40 --neg-voxel 128 160 40 --output kidneys.nii.gz
+
 Where the clicks go (give 1 or 2, one per kidney)
 -------------------------------------------------
   --voxel I J K                0-based voxel index in the file's own array order (nibabel / 3D Slicer
@@ -55,7 +60,7 @@ import numpy as np
 import torch
 from scipy import ndimage
 
-from distill_point_prompt import AXIAL_AXIS, main_logit, make_input
+from distill_point_prompt import AXIAL_AXIS, click_heatmap, main_logit, make_input
 from multimodal_seg.data import choose_slice_axis, normalize, square_resize, unsquare_resize
 from multimodal_seg.inference import autocast_ctx
 from multimodal_seg.models import build_model
@@ -125,6 +130,7 @@ class PointPromptSegmenter:
         if self.cfg.get("prompt") != "point":
             raise SystemExit(f"{run_dir} is not a click-prompted run (train it with distill_point_prompt.py)")
         self.max_clicks = int(self.cfg.get("max_clicks", 1))
+        self.n_prompt = int(self.cfg.get("n_prompt", 1) or 1)   # 2: positive + negative clicks (v3 --prompt corrective)
         self.device = torch.device("cuda" if (device == "auto" and torch.cuda.is_available()) else
                                    ("cpu" if device == "auto" else device))
         self.amp = amp
@@ -143,14 +149,23 @@ class PointPromptSegmenter:
         self.keep_clicked_default = bool(defaults.get("keep_clicked", False))
         self.size = int(c["img_size"])
         self.sigma = float(c["click_sigma"])
+        self.sizes = c.get("img_size_by_modality") or {}     # v3 runs: every modality on its own grid
+        self.sigmas = c.get("click_sigma_by_modality") or {}
         self.context = int(c.get("context", 0) or 0)  # 2.5D runs (train_point_prompt_v2.py): slices k-c..k+c
         pp = c.get("preprocessing") or {}
         self.ct_window = tuple(pp.get("ct_window") or (-200.0, 300.0))
         self.mri_pct = tuple(pp.get("mri_percentiles") or (0.5, 99.5))
 
+    def use_modality(self, modality: str) -> None:
+        """Grid size and click sigma of this modality (runs of train_point_prompt_v3.py read CT and MRI
+        on different grids); normalize_volume calls it."""
+        self.size = int(self.sizes.get(modality, self.cfg["img_size"]))
+        self.sigma = float(self.sigmas.get(modality, self.cfg["click_sigma"]))
+
     def normalize_volume(self, data: np.ndarray, modality: str) -> np.ndarray:
         """Raw intensities -> [0, 1] exactly like the training cache (MRI percentiles are per volume,
         so pass the whole volume, not one slice)."""
+        self.use_modality(modality)
         return normalize(data, modality, ct_window=self.ct_window, mri_pct=self.mri_pct)
 
     def context_stack(self, vol01: np.ndarray, k: int, axis: int = AXIAL_AXIS) -> np.ndarray:
@@ -161,14 +176,19 @@ class PointPromptSegmenter:
 
     @torch.no_grad()
     def predict_slice(self, slice01: np.ndarray, clicks: Sequence[Click], return_grid: bool = False,
-                      stack01: np.ndarray = None):
+                      stack01: np.ndarray = None, neg_clicks: Sequence[Click] = ()):
         """slice01: (H, W) in [0, 1] (normalize_volume output); clicks: one (row, col) per kidney in its
         pixels. Returns the (H, W) kidney probability (and the S x S probability + grid clicks).
         2.5D runs also need stack01 = context_stack(vol01, k) (slices k-c..k+c); without it the slice
-        is repeated, which works but loses the 3D context."""
-        clicks = list(clicks)
-        if not 1 <= len(clicks) <= self.max_clicks:
-            raise ValueError(f"this model takes 1 to {self.max_clicks} clicks, got {len(clicks)}")
+        is repeated, which works but loses the 3D context. Runs with negative clicks (n_prompt 2)
+        also take positive correction clicks (more than one per kidney) and neg_clicks."""
+        clicks, neg_clicks = list(clicks), list(neg_clicks)
+        if neg_clicks and self.n_prompt < 2:
+            raise ValueError("this model has no negative-click input (train with train_point_prompt_v3.py "
+                             "--prompt corrective)")
+        most = self.max_clicks if self.n_prompt < 2 else 64
+        if not 1 <= len(clicks) <= most:
+            raise ValueError(f"this model takes 1 to {most} positive clicks, got {len(clicks)}")
         h, w = slice01.shape
         n_img = 2 * self.context + 1
         if stack01 is None:
@@ -177,8 +197,9 @@ class PointPromptSegmenter:
             raise ValueError(f"this run takes {n_img} slices (context {self.context}), got {len(stack01)}")
         x = np.round(square_resize(np.asarray(stack01, np.float32), self.size, False) * 255).astype(np.uint8)
         grid_clicks = [native_to_grid(r, c, h, w, self.size) for r, c in clicks]
-        pts = torch.zeros(1, self.max_clicks, 2, device=self.device)
-        valid = torch.zeros(1, self.max_clicks, device=self.device)
+        n_pts = max(self.max_clicks, len(grid_clicks))
+        pts = torch.zeros(1, n_pts, 2, device=self.device)
+        valid = torch.zeros(1, n_pts, device=self.device)
         for j, rc in enumerate(grid_clicks):
             pts[0, j] = torch.tensor(rc)
             valid[0, j] = 1.0
@@ -188,6 +209,11 @@ class PointPromptSegmenter:
                 inp = make_input(xt, pts, valid, self.sigma)
             else:  # run from the first, one-click version of distill_point_prompt.py (same encoding, 1 click)
                 inp = make_input(xt, pts[:, :1], valid[:, :1], self.sigma)
+            if self.n_prompt == 2:
+                neg = [native_to_grid(r, c, h, w, self.size) for r, c in neg_clicks]
+                npt = torch.tensor(neg, dtype=torch.float32, device=self.device).view(1, len(neg), 2)
+                nval = torch.ones(1, len(neg), device=self.device)
+                inp = torch.cat([inp, click_heatmap(npt, nval, self.size, self.sigma).to(inp.dtype)], 1)
             logit = main_logit(self.model(inp))
             if self.tta:  # flip test-time augmentation (image and clicks flipped together)
                 for dims in ([-1], [-2]):
@@ -239,6 +265,10 @@ def main():
     g.add_argument("--axial-slice", type=int, metavar="K", help="axial slice of the RAS-reoriented volume")
     ap.add_argument("--point", nargs=2, type=float, action="append", metavar=("ROW", "COL"),
                     help="click on --axial-slice; give it once per kidney")
+    ap.add_argument("--neg-voxel", nargs=3, type=int, action="append", metavar=("I", "J", "K"), default=[],
+                    help="negative click (not kidney here) on the same slice; runs trained with --prompt corrective")
+    ap.add_argument("--neg-point", nargs=2, type=float, action="append", metavar=("ROW", "COL"), default=[],
+                    help="negative click on --axial-slice")
     ap.add_argument("--output", default=None, help="NIfTI mask to write")
     ap.add_argument("--label-per-click", action="store_true",
                     help="write label 1 / 2 for the kidney of the 1st / 2nd click instead of 1 for both")
@@ -269,6 +299,14 @@ def main():
     X, Y, Z = data.shape
 
     clicks: List[Click] = []
+    neg_clicks: List[Click] = []
+    for v in args.neg_voxel:
+        if any(not 0 <= a < s for a, s in zip(v, orig.shape[:3])):
+            raise SystemExit(f"--neg-voxel {v} is outside the volume {orig.shape[:3]}")
+        x, y, z = original_to_canonical(v, orig)
+        neg_clicks.append((float(x), float(y)))
+        args.neg_slices = getattr(args, "neg_slices", set()) | {z}
+    neg_clicks += [(float(r), float(c)) for r, c in args.neg_point]
     if args.voxel:
         ks = set()
         for v in args.voxel:
@@ -281,11 +319,15 @@ def main():
             raise SystemExit(f"the clicks lie on different axial slices {sorted(ks)} (canonical); the model "
                              f"segments one axial slice, so click both kidneys on the same slice")
         k = ks.pop()
+        if getattr(args, "neg_slices", set()) - {k}:
+            raise SystemExit(f"--neg-voxel clicks must lie on the same axial slice ({k}) as the positive clicks")
     else:
         k = args.axial_slice
         clicks = [(float(r), float(c)) for r, c in args.point]
-    if len(clicks) > seg.max_clicks:
+    if len(clicks) > seg.max_clicks and seg.n_prompt < 2:
         raise SystemExit(f"{len(clicks)} clicks given, this model takes at most {seg.max_clicks} (one per kidney)")
+    if neg_clicks and seg.n_prompt < 2:
+        raise SystemExit("this run has no negative-click input; train with train_point_prompt_v3.py --prompt corrective")
     if not 0 <= k < Z or any(not (0 <= r <= X - 1 and 0 <= c <= Y - 1) for r, c in clicks):
         raise SystemExit(f"clicks {clicks} on slice {k} are outside the canonical volume {data.shape}")
     if choose_slice_axis(spacing) != AXIAL_AXIS:
@@ -295,13 +337,15 @@ def main():
     t0 = time.time()
     vol01 = seg.normalize_volume(data, args.modality)
     slice01 = np.ascontiguousarray(vol01[:, :, k])  # == multimodal_seg.data.to_slices(vol01, 2)[k]
-    prob = seg.predict_slice(slice01, clicks, stack01=seg.context_stack(vol01, k) if seg.context else None)
+    prob = seg.predict_slice(slice01, clicks, stack01=seg.context_stack(vol01, k) if seg.context else None,
+                             neg_clicks=neg_clicks)
     mask2d = prob >= args.threshold
     if keep_clicked and mask2d.any():
         mask2d = clicked_components(mask2d, clicks, max_dist=10 * max(slice01.shape) / seg.size)
     labels = label_per_click(mask2d, clicks)
     secs = time.time() - t0
-    print(f"{args.modality} axial slice {k} (canonical), {len(clicks)} click(s) | TTA {seg.tta} | "
+    print(f"{args.modality} axial slice {k} (canonical), {len(clicks)} click(s)"
+          + (f" + {len(neg_clicks)} negative" if neg_clicks else "") + f" | {seg.size} px grid | TTA {seg.tta} | "
           f"keep clicked blobs {keep_clicked} | {secs:.2f}s")
     for j, (r, c) in enumerate(clicks, 1):
         px = int((labels == j).sum())

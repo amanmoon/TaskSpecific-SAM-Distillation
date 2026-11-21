@@ -1,0 +1,147 @@
+{
+ "cache_dir": "../data/multimodal_cache_512_ct",
+ "ct_cache": "../data/multimodal_cache_512_ct",
+ "mri_cache": "../data/multimodal_cache_256",
+ "out_dir": "runs_point/v3_allplanes",
+ "eval_only": false,
+ "encoder": "convnext_tiny",
+ "no_pretrained": false,
+ "context": 1,
+ "deep_supervision": false,
+ "init_from": null,
+ "freeze_encoder": false,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "prompt": "point",
+ "max_corrections": 3,
+ "corr_p": 0.8,
+ "corr_min_depth": 2,
+ "val_corrections": [
+  0
+ ],
+ "test_corrections": [
+  1,
+  2,
+  3
+ ],
+ "targets": "soft",
+ "dice": "slice",
+ "loss": "bce_dice",
+ "boundary_weight": 1.0,
+ "focal_gamma": 2.0,
+ "click_sigma": 5.0,
+ "click_margin": 1.0,
+ "side_gap": 8,
+ "min_area": 4,
+ "min_click_area": 4,
+ "one_click_p": 0.2,
+ "uniform_click_p": 0.6,
+ "crop": 256,
+ "train_planes": [
+  "axial",
+  "coronal",
+  "sagittal"
+ ],
+ "mri_frac": 0.6,
+ "no_aug": false,
+ "aug_scale": 1.35,
+ "aug_rot": 15.0,
+ "curve_p": 0.5,
+ "bias_p": 0.3,
+ "lowres_p": 0.25,
+ "ct_aug_scale": 0.2,
+ "iters": 24000,
+ "batch_size": 32,
+ "lr": 0.0005,
+ "encoder_lr_mult": 0.2,
+ "weight_decay": 0.05,
+ "warmup_frac": 0.05,
+ "ema": 0.999,
+ "val_every": 2000,
+ "val_max_cases": 0,
+ "eval_batch": 32,
+ "workers": 6,
+ "threads": 0,
+ "device": "cuda",
+ "amp": "bf16",
+ "seed": 42,
+ "resume": true,
+ "arch": "click_unet_v3_convnext_tiny",
+ "model_module": "train_point_prompt_v3",
+ "n_prompt": 1,
+ "in_ch": 4,
+ "img_size": 256,
+ "img_size_by_modality": {
+  "CT": 512,
+  "MRI": 256
+ },
+ "caches": {
+  "CT": "../data/multimodal_cache_512_ct",
+  "MRI": "../data/multimodal_cache_256"
+ },
+ "pixel_args_256": {
+  "click_sigma": 5.0,
+  "click_margin": 1.0,
+  "side_gap": 8,
+  "min_area": 4,
+  "min_click_area": 4
+ },
+ "click_sigma_by_modality": {
+  "CT": 10.0,
+  "MRI": 5.0
+ },
+ "click_margin_by_modality": {
+  "CT": 2.0,
+  "MRI": 1.0
+ },
+ "side_gap_by_modality": {
+  "CT": 16,
+  "MRI": 8
+ },
+ "min_area_by_modality": {
+  "CT": 16,
+  "MRI": 4
+ },
+ "min_click_area_by_modality": {
+  "CT": 16,
+  "MRI": 4
+ },
+ "model_size": null,
+ "model_kwargs": {},
+ "max_clicks": 2,
+ "plane": "axial",
+ "slice_axis": 2,
+ "params": 32243649,
+ "pretrained": true,
+ "inference": {
+  "tta": true,
+  "keep_clicked": false,
+  "zsmooth": false,
+  "chosen_on": "val",
+  "variant": "tta"
+ },
+ "input_channels": [
+  "slices z-1..z+1",
+  "positive clicks (Gaussian max)"
+ ],
+ "click_order": "(row, col) on the S x S slice = (canonical x, canonical y) after centre-pad + resize",
+ "preprocessing": {
+  "note": "multimodal_seg.data.normalize -> square_resize -> uint8, as the caches"
+ },
+ "display_name": "Click U-Net v3 (convnext_tiny, 2.5D \u00b11, 1 click / kidney, bce_dice, all planes; CT 512 px, MRI 256 px)",
+ "family": "CNN encoder-decoder, click prompts, trained on ground truth",
+ "teacher": null,
+ "negative_clicks": false,
+ "prompt_mode": "click",
+ "training": "ground truth only (soft targets, bce_dice), EMA",
+ "n_train_cases": {
+  "CT": 253,
+  "MRI": 499
+ },
+ "n_val_cases": {
+  "CT": 36,
+  "MRI": 44
+ }
+}

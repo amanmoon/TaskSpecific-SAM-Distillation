@@ -78,6 +78,7 @@ DEFAULT_CT_WINDOW = (-200.0, 300.0)
 DEFAULT_MRI_PCT = (0.5, 99.5)
 CLICK_MIN_AREA = 4             # px on the model grid; as benchmark_click_models.py --min-click-area
 CLICK_KEEP_DIST = 10.0         # px on the model grid; as KeepClickedComponents / predict_point_prompt.py
+MAX_CORRECTION_CLICKS = 8      # positive clicks per slice for models trained with correction clicks
 
 _CLICK = None
 
@@ -89,7 +90,7 @@ def click_lib() -> SimpleNamespace:
     if _CLICK is None:
         import distill_point_prompt as dpp
         import predict_point_prompt as ppp
-        _CLICK = SimpleNamespace(make_input=dpp.make_input, main_logit=dpp.main_logit,
+        _CLICK = SimpleNamespace(make_input=dpp.make_input, main_logit=dpp.main_logit, click_heatmap=dpp.click_heatmap,
                                  kidney_instances=dpp.kidney_instances, centre_click=dpp.centre_click,
                                  native_to_grid=ppp.native_to_grid, clicked_components=ppp.clicked_components)
     return _CLICK
@@ -123,7 +124,16 @@ class RunInfo:
     params_m: Optional[float] = None
     metrics: Optional[dict] = None
     kind: str = "volume"        # "volume": segments the whole scan | "click": one axial slice per click set
-    max_clicks: int = 0         # click models: clicks per slice (one per kidney)
+    max_clicks: int = 0         # click models: positive clicks per slice (one per kidney, more with corrections)
+    negative_clicks: bool = False   # click models trained with negative (correction) clicks (v3 --prompt corrective)
+    sizes: dict = field(default_factory=dict)   # click models: grid size per modality (v3 runs)
+
+    def grid(self, modality: str) -> int:
+        """The model grid for this modality (v3 runs read CT and MRI on different grids)."""
+        return int(self.sizes.get(modality, self.img_size))
+
+    def click_setting(self, key: str, modality: str):
+        return (self.cfg.get(f"{key}_by_modality") or {}).get(modality, self.cfg.get(key))
 
     @property
     def norm_key(self):
@@ -135,7 +145,7 @@ class RunInfo:
                     trained_on=self.cfg.get("modalities", ["CT", "MRI"]),
                     distilled=bool(self.cfg.get("teacher")),
                     method=self.cfg.get("method") or ("logit_kd" if self.cfg.get("teacher") else None),
-                    kind=self.kind, max_clicks=self.max_clicks,
+                    kind=self.kind, max_clicks=self.max_clicks, negative_clicks=self.negative_clicks,
                     inference=self.cfg.get("inference") if self.kind == "click" else None)
 
 
@@ -279,7 +289,9 @@ def discover_click_runs(root: Path, results_root: Path) -> Dict[str, RunInfo]:
             ct_window=tuple(float(v) for v in pp.get("ct_window", DEFAULT_CT_WINDOW)),
             mri_pct=tuple(float(v) for v in pp.get("mri_percentiles", DEFAULT_MRI_PCT)),
             params_m=round(params / 1e6, 2) if params else None, metrics=metrics.get(run_dir.name),
-            kind="click", max_clicks=max(1, int(cfg.get("max_clicks", 1))))
+            kind="click", max_clicks=MAX_CORRECTION_CLICKS if cfg.get("negative_clicks") else max(1, int(cfg.get("max_clicks", 1))),
+            negative_clicks=bool(cfg.get("negative_clicks")),
+            sizes={m: int(v) for m, v in (cfg.get("img_size_by_modality") or {}).items()})
     return runs
 
 
@@ -548,13 +560,14 @@ class Server:
 
     # -- volumes -------------------------------------------------------------
 
-    def _norm_plan(self) -> Dict[tuple, List[Tuple[int, bool]]]:
+    def _norm_plan(self, modality: Optional[str] = None) -> Dict[tuple, List[Tuple[int, bool]]]:
         """norm_key -> [(img_size, axial)]: axial=True for click models, which always segment axial
-        slices; prompt-free models segment along the scan's acquisition axis."""
+        slices; prompt-free models segment along the scan's acquisition axis. Click models with a grid
+        per modality (v3) get the grid of this scan's modality."""
         plan: Dict[tuple, List[Tuple[int, bool]]] = {}
         for r in self.runs.values():
             plan.setdefault(r.norm_key, [])
-            need = (r.img_size, r.kind == "click")
+            need = (r.grid(modality) if (modality and r.kind == "click") else r.img_size, r.kind == "click")
             if need not in plan[r.norm_key]:
                 plan[r.norm_key].append(need)
         if not plan:
@@ -581,7 +594,7 @@ class Server:
         axis = choose_slice_axis(np.asarray(spacing))
         job["progress"] = 0.35
 
-        plan = self._norm_plan()
+        plan = self._norm_plan(modality)
         default_key = (DEFAULT_CT_WINDOW, DEFAULT_MRI_PCT)
         display_key = default_key if default_key in plan else next(iter(plan))
         stacks: Dict[tuple, np.ndarray] = {}
@@ -801,32 +814,47 @@ class Server:
         return run
 
     @torch.no_grad()
-    def _click_forward(self, net, cfg: dict, stack: np.ndarray, items, job: Optional[dict] = None) -> Dict[int, np.ndarray]:
-        """stack (Z, S, S) uint8 axial model input; items [(z, [(row, col) on the S x S grid])]
-        -> {z: (S, S) probability}. Same input encoding as benchmark_click_models.predict_volume."""
+    def _click_forward(self, net, cfg: dict, stack: np.ndarray, items, job: Optional[dict] = None,
+                       sigma: Optional[float] = None) -> Dict[int, np.ndarray]:
+        """stack (Z, S, S) uint8 axial model input; items [(z, [(row, col) on the S x S grid], [negative
+        clicks])] -> {z: (S, S) probability}. Same input encoding as benchmark_click_models.predict_volume;
+        runs with negative clicks (v3 --prompt corrective) get a negative-click map as last channel."""
         L = click_lib()
-        k_max = max(1, int(cfg.get("max_clicks", 1)))
-        sigma = float(cfg["click_sigma"])
+        neg_on = bool(cfg.get("negative_clicks"))
+        k_max = max([max(1, int(cfg.get("max_clicks", 1)))] + ([len(it[1]) for it in items] if neg_on else []))
+        sigma = float(cfg["click_sigma"] if sigma is None else sigma)
         context = int(cfg.get("context", 0) or 0)  # 2.5D click runs (train_point_prompt_v2.py)
         d = stack.shape[0]
         out: Dict[int, np.ndarray] = {}
-        batch = self.args.batch
+        batch = max(1, int(round(self.args.batch * (256 / stack.shape[-1]) ** 2)))   # --batch is for 256 px grids
         for s in range(0, len(items), batch):
             chunk = items[s:s + batch]
-            x = torch.from_numpy(np.stack([stack[[min(max(z + o, 0), d - 1) for o in range(-context, context + 1)]]
-                                           for z, _ in chunk])).to(self.device).float() / 255.0
+            x = torch.from_numpy(np.stack([stack[[min(max(it[0] + o, 0), d - 1) for o in range(-context, context + 1)]]
+                                           for it in chunk])).to(self.device).float() / 255.0
             pts = np.zeros((len(chunk), k_max, 2), np.float32)
             val = np.zeros((len(chunk), k_max), np.float32)
-            for i, (_, clicks) in enumerate(chunk):
-                for j, rc in enumerate(clicks[:k_max]):
+            for i, it in enumerate(chunk):
+                for j, rc in enumerate(it[1][:k_max]):
                     pts[i, j] = rc
                     val[i, j] = 1.0
             pts_t, val_t = torch.from_numpy(pts).to(self.device), torch.from_numpy(val).to(self.device)
+            inp = L.make_input(x, pts_t, val_t, sigma)
+            if neg_on:
+                n_neg = max([len(it[2]) if len(it) > 2 else 0 for it in chunk] + [0])
+                npt = np.zeros((len(chunk), n_neg, 2), np.float32)
+                nval = np.zeros((len(chunk), n_neg), np.float32)
+                for i, it in enumerate(chunk):
+                    for j, rc in enumerate(it[2] if len(it) > 2 else []):
+                        npt[i, j] = rc
+                        nval[i, j] = 1.0
+                neg_map = (L.click_heatmap(torch.from_numpy(npt).to(self.device), torch.from_numpy(nval).to(self.device),
+                                           x.shape[-1], sigma) if n_neg else torch.zeros_like(x[:, :1]))
+                inp = torch.cat([inp, neg_map.to(inp.dtype)], 1)
             with autocast_ctx(self.device, self.args.amp):
-                logit = L.main_logit(net(L.make_input(x, pts_t, val_t, sigma)))
+                logit = L.main_logit(net(inp))
             p = torch.sigmoid(logit.float())[:, 0].cpu().numpy()
-            for i, (z, _) in enumerate(chunk):
-                out[z] = p[i]
+            for i, it in enumerate(chunk):
+                out[it[0]] = p[i]
             if job is not None and len(items) > batch:
                 job["progress"] = 0.1 + 0.8 * min(s + batch, len(items)) / len(items)
                 job["message"] = f"Segmenting clicked slice {min(s + batch, len(items))} of {len(items)}"
@@ -852,7 +880,7 @@ class Server:
                 res.prob[:, :, z] = u8[i]
 
     def _click_stack(self, vol: Volume, run: RunInfo) -> np.ndarray:
-        stack = vol.stacks.get((run.img_size, run.norm_key, AXIAL))
+        stack = vol.stacks.get((run.grid(vol.modality), run.norm_key, AXIAL))
         if stack is None:
             raise RuntimeError("This scan was loaded before the model list changed. Load it again.")
         return stack
@@ -864,21 +892,29 @@ class Server:
         run = self._click_run(rid)
         X, Y, Z = vol.shape
         clean: Dict[int, List[Tuple[float, float]]] = {}
+        negs: Dict[int, List[Tuple[float, float]]] = {}
         for z, pts in slices.items():
             z = int(z)
             if not 0 <= z < Z:
                 raise ValueError(f"Axial slice {z} is outside the scan (0-{Z - 1})")
-            if len(pts) > run.max_clicks:
-                raise ValueError(f"{run.name} takes at most {run.max_clicks} click(s) per slice, one per kidney")
-            out = []
-            for pt in pts:
+            out, neg = [], []
+            for pt in pts:   # [x, y] = positive click, [x, y, -1] = negative click
                 x, y = float(pt[0]), float(pt[1])
                 if not (-1 <= x <= X and -1 <= y <= Y):
                     raise ValueError("A click lies outside the scan")
-                out.append((min(max(x, 0.0), X - 1.0), min(max(y, 0.0), Y - 1.0)))
+                xy = (min(max(x, 0.0), X - 1.0), min(max(y, 0.0), Y - 1.0))
+                (neg if len(pt) > 2 and float(pt[2]) < 0 else out).append(xy)
+            if len(out) > run.max_clicks:
+                raise ValueError(f"{run.name} takes at most {run.max_clicks} positive click(s) per slice"
+                                 + ("" if run.negative_clicks else ", one per kidney"))
+            if neg and not out:
+                raise ValueError("A slice needs a positive click on a kidney before negative clicks")
             clean[z] = out
+            negs[z] = neg if run.negative_clicks else []   # one-click models ignore negative clicks
         L = click_lib()
-        items = [(z, [L.native_to_grid(x, y, X, Y, run.img_size) for x, y in pts]) for z, pts in sorted(clean.items()) if pts]
+        S = run.grid(vol.modality)
+        items = [(z, [L.native_to_grid(x, y, X, Y, S) for x, y in pts], [L.native_to_grid(x, y, X, Y, S) for x, y in negs[z]])
+                 for z, pts in sorted(clean.items()) if pts]
         job["message"] = "Waiting for the GPU" if self.device.type != "cpu" else "Waiting for the previous model"
         with self.gpu_lock:
             job["message"] = "Loading checkpoint" if run.id not in self.models else "Segmenting"
@@ -887,7 +923,8 @@ class Server:
             if self.device.type == "cuda":
                 torch.cuda.synchronize()
             t0 = time.time()
-            probs = self._click_forward(net, cfg, stack, items, job) if items else {}
+            probs = (self._click_forward(net, cfg, stack, items, job, sigma=run.click_setting("click_sigma", vol.modality))
+                     if items else {})
             if self.device.type == "cuda":
                 torch.cuda.synchronize()
             seconds = time.time() - t0
@@ -932,15 +969,17 @@ class Server:
         X, Y, Z = vol.shape
         job["message"] = "Placing one click per kidney from the ground truth"
         job["progress"] = 0.03
-        grid = self._gt_grid(vol, run.img_size)
+        S = run.grid(vol.modality)
+        grid = self._gt_grid(vol, S)
         L = click_lib()
-        side_gap = int(run.cfg.get("side_gap", 8))
+        side_gap = int(run.click_setting("side_gap", vol.modality) or 8)
+        min_area = max(1, int(round(CLICK_MIN_AREA * (S / 256) ** 2)))   # same physical size on every grid
         items = []
         for z in np.where(grid.reshape(Z, -1).any(1))[0]:
             lab, areas = L.kidney_instances(grid[z], side_gap)
-            clicks = [L.centre_click(lab == k) for k in range(1, len(areas)) if areas[k] >= CLICK_MIN_AREA]
+            clicks = [L.centre_click(lab == k) for k in range(1, len(areas)) if areas[k] >= min_area]
             if clicks:
-                items.append((int(z), clicks[:run.max_clicks]))
+                items.append((int(z), clicks[:2]))
         if not items:
             raise ValueError("The ground truth has no axial kidney slice to click")
         job["message"] = "Waiting for the GPU" if self.device.type != "cpu" else "Waiting for the previous model"
@@ -951,12 +990,11 @@ class Server:
             if self.device.type == "cuda":
                 torch.cuda.synchronize()
             t0 = time.time()
-            probs = self._click_forward(net, cfg, stack, items, job)
+            probs = self._click_forward(net, cfg, stack, items, job, sigma=run.click_setting("click_sigma", vol.modality))
             if self.device.type == "cuda":
                 torch.cuda.synchronize()
             seconds = time.time() - t0
         job["message"] = "Mapping back to the scan grid"
-        S = run.img_size
         with vol.lock:
             res = self._click_result(vol, rid)
             res.prob[:] = 0
@@ -974,7 +1012,7 @@ class Server:
         """Per clicked slice, keep only the predicted blobs under a click or within CLICK_KEEP_DIST grid px
         of one (predict_point_prompt.clicked_components)."""
         run = self.runs.get(res.run_id)
-        size = run.img_size if run else 256
+        size = run.grid(vol.modality) if run else 256
         X, Y, _ = vol.shape
         max_dist = CLICK_KEEP_DIST * max(X, Y) / size
         cc = click_lib().clicked_components

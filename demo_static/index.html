@@ -250,7 +250,7 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
 
     <section class="block" id="clickBlock" hidden>
       <h2>Click prompts</h2>
-      <p class="hint">Click models segment one axial slice from one click per kidney. Tick one, then click the middle of each kidney on an axial slice. Click a marker to remove it; another click moves the nearer marker.</p>
+      <p class="hint">Click models segment one axial slice from one click per kidney. Tick one, then click the middle of each kidney on an axial slice. Click a marker to remove it; another click moves the nearer marker. Models trained with correction clicks also take more clicks per slice: click where kidney is missing, Shift + click where the prediction is not kidney.</p>
       <div class="clickstat" id="clickStat">No clicks yet</div>
       <div class="btnrow">
         <button class="btn" id="clearSlice" disabled title="Remove the clicks on this slice (C)">Clear this slice</button>
@@ -618,10 +618,12 @@ const isClick = (rid) => !!(S.runs[rid] && S.runs[rid].kind === "click");
 const clickRids = () => S.selected.filter(isClick);
 const stride = () => (S.vol ? S.vol.display.stride : 1);
 const clickZ = () => S.slice.axial * stride();   // native axial slice of the axial slice on screen
-function maxClicks() {
+function maxClicks() {   // positive clicks per slice that every ticked click model accepts
   const m = clickRids().map((rid) => S.runs[rid].max_clicks || 2);
   return m.length ? Math.min(...m) : 2;
 }
+const isNeg = (pt) => pt.length > 2 && pt[2] < 0;   // [x, y, -1] = negative (correction) click
+const negOK = () => clickRids().some((rid) => S.runs[rid].negative_clicks);
 function emptyProfiles() {
   const [X, Y, Z] = S.vol.display.shape;
   return [new Float32Array(X), new Float32Array(Y), new Float32Array(Z)];
@@ -807,18 +809,20 @@ function drawMarkers(ctx, p) {
   if (!list || !list.length) return;
   const dpr = window.devicePixelRatio || 1;
   ctx.save();
-  list.forEach((pt, i) => {
-    const [x, y] = markerXY(p, pt);
+  let npos = 0;
+  list.forEach((pt) => {
+    const [x, y] = markerXY(p, pt), neg = isNeg(pt);
+    const col = neg ? "#ff5c8a" : "#fff", label = neg ? "\u2212" : String(++npos);
     ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(0,0,0,.7)";
     ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
-    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = col;
     ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 1.6 * dpr, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 1.6 * dpr, 0, 2 * Math.PI); ctx.fill();
     ctx.font = `700 ${11 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
     ctx.textAlign = "left"; ctx.textBaseline = "bottom";
     ctx.lineWidth = 3 * dpr; ctx.strokeStyle = "rgba(0,0,0,.8)";
-    ctx.strokeText(String(i + 1), x + 7 * dpr, y - 5 * dpr);
-    ctx.fillText(String(i + 1), x + 7 * dpr, y - 5 * dpr);
+    ctx.strokeText(label, x + 7 * dpr, y - 5 * dpr);
+    ctx.fillText(label, x + 7 * dpr, y - 5 * dpr);
   });
   ctx.restore();
 }
@@ -840,15 +844,23 @@ function handleClick(p, e) {
   if (cf < 0 || rf < 0 || cf >= v.W || rf >= v.H) return;
   const z = clickZ(), list = (S.clicks[z] || []).slice();
   const hit = list.findIndex((pt) => { const [sx, sy] = markerXY(p, pt); return Math.hypot(sx - mx, sy - my) <= 10 * dpr; });
+  const neg = !!e.shiftKey;
   if (hit >= 0) list.splice(hit, 1);
-  else {
+  else if (neg) {   // negative (correction) click: "not kidney here"
+    if (!negOK()) { toast("Shift + click places a negative click; only models trained with correction clicks (train_point_prompt_v3.py --prompt corrective) use it.", "info"); return; }
+    if (!list.some((q) => !isNeg(q))) { toast("Click the kidney first; negative clicks correct a prediction.", "info"); return; }
+    const f = stride(), [X, Y] = S.vol.shape;
+    const x = Math.min(X - 1, Math.max(0, (v.W - 0.5 - cf) * f)), y = Math.min(Y - 1, Math.max(0, (v.H - 0.5 - rf) * f));
+    list.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, -1]);
+  } else {
     const f = stride(), [X, Y] = S.vol.shape;
     const x = Math.min(X - 1, Math.max(0, (v.W - 0.5 - cf) * f)), y = Math.min(Y - 1, Math.max(0, (v.H - 0.5 - rf) * f));
     const pt = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
-    if (list.length < maxClicks()) list.push(pt);
+    const pos = list.filter((q) => !isNeg(q));
+    if (pos.length < maxClicks()) list.push(pt);
     else {   // one click per kidney: a further click moves the nearer one
-      let bi = 0, bd = Infinity;
-      list.forEach((q, i) => { const d = Math.hypot(q[0] - pt[0], q[1] - pt[1]); if (d < bd) { bd = d; bi = i; } });
+      let bi = -1, bd = Infinity;
+      list.forEach((q, i) => { if (isNeg(q)) return; const d = Math.hypot(q[0] - pt[0], q[1] - pt[1]); if (d < bd) { bd = d; bi = i; } });
       list[bi] = pt;
     }
   }

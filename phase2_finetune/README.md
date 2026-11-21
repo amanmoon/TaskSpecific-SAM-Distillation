@@ -5,6 +5,24 @@ prompt setup that won Phase 1; `--prompt mixed`, boxes and points). The image en
 the prompt encoder and mask decoder are trained (4 epochs, validation Dice 0.920 in
 `checkpoints/sam2_ct_mri/train_log.csv`). This model is the teacher that Phase 3 distils.
 
+## Test results
+
+On the Phase 3 test split, Dice per volume at native resolution, with prompts from the ground truth
+on every kidney slice:
+
+| Model | Prompt | Test volumes | CT Dice | MRI Dice |
+| :--- | :--- | :--- | ---: | ---: |
+| Fine-tuned teacher | box per kidney | all 72 CT / 142 MRI | **0.970** | **0.913** |
+| Zero-shot SAM2.1-L | box per kidney | all 72 CT / 142 MRI | 0.948 | 0.863 |
+| Fine-tuned teacher | box per kidney | 71 CT / 94 MRI axial | **0.970** | **0.928** |
+| Fine-tuned teacher | 1 point per kidney | 71 CT / 94 MRI axial | 0.956 | 0.867 |
+
+Fine-tuning adds 0.022 CT and 0.050 MRI Dice with boxes. Phase 2 held out only the first 50 cases of
+each dataset, so 22 CT and 107 MRI of the 214 Phase 3 test volumes were in its training data. How the
+teacher compares with the students: [main README](../README.md#test-results).
+
+## Files
+
 | File / folder | What it is |
 |---|---|
 | `finetune_sam.py` | Fine-tunes SAM2 (or SAM3) on `../data/prepared` |
@@ -18,7 +36,9 @@ git-ignored; only their `config.json`, `processor_config.json` and the training 
 are tracked. Copy the weights into `checkpoints/sam2_ct_mri/best/` (or re-run the fine-tuning) before
 running Phase 3 or the tests.
 
-Run from inside this folder:
+## Run
+
+From inside this folder:
 
 ```bash
 python finetune_sam.py --arch sam2 --modalities CT MRI --output checkpoints/sam2_ct_mri

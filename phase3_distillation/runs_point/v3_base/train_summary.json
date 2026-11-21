@@ -1,0 +1,60 @@
+{
+ "arch": "click_unet_v3_convnext_tiny",
+ "encoder": "convnext_tiny",
+ "context": 1,
+ "prompt": "click",
+ "loss": "bce_dice",
+ "deep_supervision": false,
+ "targets": "soft",
+ "train_planes": [
+  "axial"
+ ],
+ "grids": {
+  "CT": 512,
+  "MRI": 256
+ },
+ "pretrained": true,
+ "init_from": null,
+ "plane": "axial",
+ "training": "ground truth only",
+ "params": 32243649,
+ "best_val_score": 0.9400548445106585,
+ "best_step": 12000,
+ "iters": 24000,
+ "train_minutes": 125.83,
+ "wall_minutes": 136.56,
+ "sec_per_iter": 0.3146,
+ "modalities": [
+  "CT",
+  "MRI"
+ ],
+ "test": {
+  "raw": {
+   "CT": 0.9711159810036741,
+   "MRI": 0.9048150265848057
+  },
+  "tta": {
+   "CT": 0.9714880307242206,
+   "MRI": 0.9059258203626895
+  },
+  "tta_keep": {
+   "CT": 0.9711299879686748,
+   "MRI": 0.9060443947921777
+  },
+  "tta_zsmooth": {
+   "CT": 0.9705843098793079,
+   "MRI": 0.9061382293023799
+  },
+  "tta_keep_zsmooth": {
+   "CT": 0.97018031830582,
+   "MRI": 0.9061555760713741
+  }
+ },
+ "test_inference": "tta",
+ "test_corrections": {
+  "0": {
+   "CT": 0.9714880307242206,
+   "MRI": 0.9059258203626895
+  }
+ }
+}

@@ -1,0 +1,201 @@
+model,modality,case_id,corrections,dice,precision,recall,vol_ratio,gt_voxels,pred_voxels,clicked_slices,clicks
+convnext_t_v2 (positive corrections only),MRI,s0002,0,0.95529,0.95285,0.95774,1.00513,77906,78306,16,24
+convnext_t_v2 (positive corrections only),MRI,s0002,1,0.95588,0.95286,0.95891,1.00635,77906,78401,16,26
+convnext_t_v2 (positive corrections only),MRI,s0002,2,0.956,0.95287,0.95914,1.00658,77906,78419,16,28
+convnext_t_v2 (positive corrections only),MRI,s0002,3,0.956,0.95287,0.95914,1.00658,77906,78419,16,28
+convnext_t_v2 (positive corrections only),MRI,s0007,0,0.84268,0.83064,0.85508,1.02942,37490,38593,13,25
+convnext_t_v2 (positive corrections only),MRI,s0007,1,0.85187,0.81932,0.88712,1.08274,37490,40592,13,32
+convnext_t_v2 (positive corrections only),MRI,s0007,2,0.85339,0.81943,0.89029,1.08648,37490,40732,13,36
+convnext_t_v2 (positive corrections only),MRI,s0007,3,0.85355,0.8155,0.89533,1.09789,37490,41160,13,39
+convnext_t_v2 (positive corrections only),MRI,s0009,0,0.87306,0.89278,0.85419,0.95677,22186,21227,15,27
+convnext_t_v2 (positive corrections only),MRI,s0009,1,0.8894,0.88838,0.89043,1.0023,22186,22237,15,39
+convnext_t_v2 (positive corrections only),MRI,s0009,2,0.8989,0.88659,0.91157,1.02817,22186,22811,15,49
+convnext_t_v2 (positive corrections only),MRI,s0009,3,0.90418,0.88423,0.92504,1.04616,22186,23210,15,58
+convnext_t_v2 (positive corrections only),MRI,s0025,0,0.96473,0.97649,0.95325,0.9762,45844,44753,36,71
+convnext_t_v2 (positive corrections only),MRI,s0025,1,0.9662,0.97563,0.95696,0.98087,45844,44967,36,77
+convnext_t_v2 (positive corrections only),MRI,s0025,2,0.96626,0.97563,0.95707,0.98098,45844,44972,36,78
+convnext_t_v2 (positive corrections only),MRI,s0025,3,0.96626,0.97563,0.95707,0.98098,45844,44972,36,78
+convnext_t_v2 (positive corrections only),MRI,s0207,0,0.94401,0.95328,0.93491,0.98073,70014,68665,36,62
+convnext_t_v2 (positive corrections only),MRI,s0207,1,0.94681,0.95253,0.94117,0.98807,70014,69179,36,77
+convnext_t_v2 (positive corrections only),MRI,s0207,2,0.94728,0.95243,0.94218,0.98925,70014,69261,36,88
+convnext_t_v2 (positive corrections only),MRI,s0207,3,0.94752,0.95181,0.94327,0.99103,70014,69386,36,98
+convnext_t_v2 (positive corrections only),MRI,s0213,0,0.9536,0.94545,0.9619,1.01741,80087,81481,45,79
+convnext_t_v2 (positive corrections only),MRI,s0213,1,0.95476,0.94541,0.9643,1.01998,80087,81687,45,83
+convnext_t_v2 (positive corrections only),MRI,s0213,2,0.95489,0.94541,0.96458,1.02028,80087,81711,45,84
+convnext_t_v2 (positive corrections only),MRI,s0213,3,0.95489,0.94541,0.96458,1.02028,80087,81711,45,84
+convnext_t_v2 (positive corrections only),MRI,s0228,0,0.87688,0.82657,0.93371,1.12962,33746,38120,43,66
+convnext_t_v2 (positive corrections only),MRI,s0228,1,0.87771,0.826,0.93632,1.13356,33746,38253,43,73
+convnext_t_v2 (positive corrections only),MRI,s0228,2,0.87776,0.82591,0.93656,1.13397,33746,38267,43,77
+convnext_t_v2 (positive corrections only),MRI,s0228,3,0.87778,0.82588,0.93664,1.13412,33746,38272,43,81
+convnext_t_v2 (positive corrections only),MRI,s0348,0,0.84553,0.85176,0.83939,0.98548,100608,99147,11,19
+convnext_t_v2 (positive corrections only),MRI,s0348,1,0.86238,0.84642,0.87896,1.03844,100608,104475,11,28
+convnext_t_v2 (positive corrections only),MRI,s0348,2,0.87171,0.83266,0.9146,1.09841,100608,110509,11,36
+convnext_t_v2 (positive corrections only),MRI,s0348,3,0.8723,0.8331,0.91537,1.09876,100608,110544,11,37
+convnext_t_v2 (positive corrections only),MRI,s0478,0,0.88017,0.99282,0.79048,0.79619,525,418,3,3
+convnext_t_v2 (positive corrections only),MRI,s0478,1,0.88017,0.99282,0.79048,0.79619,525,418,3,3
+convnext_t_v2 (positive corrections only),MRI,s0478,2,0.88017,0.99282,0.79048,0.79619,525,418,3,3
+convnext_t_v2 (positive corrections only),MRI,s0478,3,0.88017,0.99282,0.79048,0.79619,525,418,3,3
+convnext_t_v2 (positive corrections only),MRI,s0586,0,0.88675,0.94516,0.83514,0.8836,158989,140482,16,31
+convnext_t_v2 (positive corrections only),MRI,s0586,1,0.90606,0.93932,0.87507,0.93159,158989,148113,16,46
+convnext_t_v2 (positive corrections only),MRI,s0586,2,0.91717,0.93881,0.8965,0.95493,158989,151823,16,57
+convnext_t_v2 (positive corrections only),MRI,s0586,3,0.92294,0.9371,0.9092,0.97022,158989,154255,16,67
+convnext_t_v2 (positive corrections only),MRI,s0777,0,0.88183,0.82562,0.94625,1.14611,83364,95544,31,60
+convnext_t_v2 (positive corrections only),MRI,s0777,1,0.8842,0.82095,0.95802,1.16695,83364,97282,31,69
+convnext_t_v2 (positive corrections only),MRI,s0777,2,0.88557,0.82094,0.96124,1.1709,83364,97611,31,73
+convnext_t_v2 (positive corrections only),MRI,s0777,3,0.88652,0.82099,0.9634,1.17346,83364,97824,31,76
+convnext_t_v2 (positive corrections only),MRI,s0917,0,0.9339,0.92652,0.94141,1.01607,5103,5185,15,24
+convnext_t_v2 (positive corrections only),MRI,s0917,1,0.9339,0.92652,0.94141,1.01607,5103,5185,15,24
+convnext_t_v2 (positive corrections only),MRI,s0917,2,0.9339,0.92652,0.94141,1.01607,5103,5185,15,24
+convnext_t_v2 (positive corrections only),MRI,s0917,3,0.9339,0.92652,0.94141,1.01607,5103,5185,15,24
+convnext_t_v2 (positive corrections only),MRI,s0979,0,0.85187,0.96326,0.76356,0.79268,9787,7758,7,9
+convnext_t_v2 (positive corrections only),MRI,s0979,1,0.83036,0.84934,0.8122,0.95627,9787,9359,7,14
+convnext_t_v2 (positive corrections only),MRI,s0979,2,0.83475,0.84659,0.82323,0.97241,9787,9517,7,16
+convnext_t_v2 (positive corrections only),MRI,s0979,3,0.83475,0.84659,0.82323,0.97241,9787,9517,7,16
+convnext_t_v2 (positive corrections only),MRI,s0984,0,0.90202,0.91435,0.89002,0.97339,95191,92658,50,79
+convnext_t_v2 (positive corrections only),MRI,s0984,1,0.91175,0.91282,0.91068,0.99766,95191,94968,50,108
+convnext_t_v2 (positive corrections only),MRI,s0984,2,0.92088,0.91394,0.92793,1.01532,95191,96649,50,132
+convnext_t_v2 (positive corrections only),MRI,s0984,3,0.92119,0.91026,0.93239,1.02431,95191,97505,50,152
+convnext_t_v2 (positive corrections only),MRI,s1019,0,0.90185,0.83465,0.98082,1.17512,19655,23097,41,67
+convnext_t_v2 (positive corrections only),MRI,s1019,1,0.90185,0.83465,0.98082,1.17512,19655,23097,41,67
+convnext_t_v2 (positive corrections only),MRI,s1019,2,0.90185,0.83465,0.98082,1.17512,19655,23097,41,67
+convnext_t_v2 (positive corrections only),MRI,s1019,3,0.90185,0.83465,0.98082,1.17512,19655,23097,41,67
+convnext_t_v2 (positive corrections only),MRI,s1052,0,0.92133,0.88539,0.96031,1.08461,34464,37380,36,65
+convnext_t_v2 (positive corrections only),MRI,s1052,1,0.9225,0.88506,0.96324,1.08832,34464,37508,36,69
+convnext_t_v2 (positive corrections only),MRI,s1052,2,0.92261,0.88504,0.9635,1.08864,34464,37519,36,72
+convnext_t_v2 (positive corrections only),MRI,s1052,3,0.92261,0.88504,0.9635,1.08864,34464,37519,36,74
+convnext_t_v2 (positive corrections only),MRI,s1056,0,0.95432,0.9548,0.95384,0.999,35831,35795,40,64
+convnext_t_v2 (positive corrections only),MRI,s1056,1,0.95229,0.94815,0.95646,1.00876,35831,36145,40,70
+convnext_t_v2 (positive corrections only),MRI,s1056,2,0.95229,0.94815,0.95646,1.00876,35831,36145,40,71
+convnext_t_v2 (positive corrections only),MRI,s1056,3,0.95229,0.94815,0.95646,1.00876,35831,36145,40,72
+convnext_t_v2 (positive corrections only),MRI,s1060,0,0.95164,0.92549,0.9793,1.05815,49770,52664,33,63
+convnext_t_v2 (positive corrections only),MRI,s1060,1,0.95196,0.92547,0.98001,1.05893,49770,52703,33,64
+convnext_t_v2 (positive corrections only),MRI,s1060,2,0.95196,0.92547,0.98001,1.05893,49770,52703,33,64
+convnext_t_v2 (positive corrections only),MRI,s1060,3,0.95196,0.92547,0.98001,1.05893,49770,52703,33,64
+convnext_t_v2 (positive corrections only),MRI,s1107,0,0.96516,0.95289,0.97775,1.02609,87367,89646,47,83
+convnext_t_v2 (positive corrections only),MRI,s1107,1,0.9652,0.95253,0.97822,1.02697,87367,89723,47,84
+convnext_t_v2 (positive corrections only),MRI,s1107,2,0.9652,0.95253,0.97822,1.02697,87367,89723,47,84
+convnext_t_v2 (positive corrections only),MRI,s1107,3,0.9652,0.95253,0.97822,1.02697,87367,89723,47,84
+convnext_t_v2 (positive corrections only),MRI,s1109,0,0.95878,0.95339,0.96423,1.01137,67962,68735,39,77
+convnext_t_v2 (positive corrections only),MRI,s1109,1,0.95909,0.95318,0.96508,1.01249,67962,68811,39,79
+convnext_t_v2 (positive corrections only),MRI,s1109,2,0.95922,0.95316,0.96535,1.01279,67962,68831,39,80
+convnext_t_v2 (positive corrections only),MRI,s1109,3,0.95922,0.95316,0.96535,1.01279,67962,68831,39,80
+convnext_t_v2 (positive corrections only),MRI,s1113,0,0.95563,0.93949,0.97233,1.03495,42427,43910,41,65
+convnext_t_v2 (positive corrections only),MRI,s1113,1,0.95563,0.93949,0.97233,1.03495,42427,43910,41,65
+convnext_t_v2 (positive corrections only),MRI,s1113,2,0.95563,0.93949,0.97233,1.03495,42427,43910,41,65
+convnext_t_v2 (positive corrections only),MRI,s1113,3,0.95563,0.93949,0.97233,1.03495,42427,43910,41,65
+convnext_t_v2 (positive corrections only),MRI,s1152,0,0.95438,0.9756,0.93406,0.95743,78408,75070,44,76
+convnext_t_v2 (positive corrections only),MRI,s1152,1,0.95809,0.97429,0.94243,0.9673,78408,75844,44,94
+convnext_t_v2 (positive corrections only),MRI,s1152,2,0.95829,0.97424,0.94285,0.96778,78408,75882,44,99
+convnext_t_v2 (positive corrections only),MRI,s1152,3,0.95834,0.97423,0.94297,0.96791,78408,75892,44,104
+convnext_t_v2 (positive corrections only),MRI,s1166,0,0.94874,0.93031,0.96792,1.04043,62065,64574,35,69
+convnext_t_v2 (positive corrections only),MRI,s1166,1,0.95,0.92975,0.97114,1.04452,62065,64828,35,74
+convnext_t_v2 (positive corrections only),MRI,s1166,2,0.94999,0.92975,0.97113,1.0445,62065,64827,35,75
+convnext_t_v2 (positive corrections only),MRI,s1166,3,0.94999,0.92975,0.97113,1.0445,62065,64827,35,76
+convnext_t_v2 (positive corrections only),MRI,s1187,0,0.9602,0.94245,0.97864,1.03839,55793,57935,44,73
+convnext_t_v2 (positive corrections only),MRI,s1187,1,0.96144,0.94153,0.9822,1.0432,55793,58203,44,84
+convnext_t_v2 (positive corrections only),MRI,s1187,2,0.96152,0.9415,0.98242,1.04346,55793,58218,44,88
+convnext_t_v2 (positive corrections only),MRI,s1187,3,0.96152,0.94148,0.98244,1.0435,55793,58220,44,91
+convnext_t_v2 (positive corrections only),MRI,s1292,0,0.96265,0.95131,0.97426,1.02413,295169,302291,55,106
+convnext_t_v2 (positive corrections only),MRI,s1292,1,0.96286,0.95117,0.97484,1.02489,295169,302516,55,108
+convnext_t_v2 (positive corrections only),MRI,s1292,2,0.96286,0.95117,0.97484,1.02489,295169,302516,55,108
+convnext_t_v2 (positive corrections only),MRI,s1292,3,0.96286,0.95117,0.97484,1.02489,295169,302516,55,108
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0002,0,0.95427,0.9461,0.96257,1.01741,77906,79262,16,24
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0002,1,0.95791,0.9568,0.95903,1.00232,77906,78087,16,34
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0002,2,0.95899,0.95718,0.96081,1.0038,77906,78202,16,38
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0002,3,0.95915,0.95805,0.96025,1.0023,77906,78085,16,40
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0007,0,0.83803,0.83195,0.8442,1.01472,37490,38042,13,25
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0007,1,0.8618,0.84281,0.88168,1.04612,37490,39219,13,37
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0007,2,0.86844,0.84465,0.89362,1.05799,37490,39664,13,46
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0007,3,0.87218,0.85981,0.8849,1.02918,37490,38584,13,54
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0009,0,0.8684,0.89531,0.84305,0.94163,22186,20891,15,27
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0009,1,0.89341,0.89852,0.88835,0.98869,22186,21935,15,41
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0009,2,0.90818,0.89458,0.9222,1.03088,22186,22871,15,54
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0009,3,0.91906,0.90239,0.93636,1.03764,22186,23021,15,67
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0025,0,0.96577,0.96988,0.9617,0.99156,45844,45457,36,71
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0025,1,0.96703,0.97224,0.96187,0.98933,45844,45355,36,80
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0025,2,0.96714,0.97191,0.96242,0.99023,45844,45396,36,81
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0025,3,0.96714,0.97191,0.96242,0.99023,45844,45396,36,81
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0207,0,0.94402,0.95413,0.93411,0.97902,70014,68545,36,62
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0207,1,0.94838,0.95514,0.94171,0.98595,70014,69030,36,81
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0207,2,0.94935,0.9554,0.94337,0.9874,70014,69132,36,97
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0207,3,0.94992,0.95512,0.94478,0.98917,70014,69256,36,110
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0213,0,0.95078,0.9324,0.96991,1.04023,80087,83309,45,79
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0213,1,0.95615,0.94243,0.97027,1.02954,80087,82453,45,99
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0213,2,0.95755,0.94524,0.97018,1.02638,80087,82200,45,110
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0213,3,0.95815,0.94665,0.96993,1.0246,80087,82057,45,116
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0228,0,0.87319,0.82312,0.92974,1.12953,33746,38117,43,66
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0228,1,0.88076,0.83887,0.92704,1.10511,33746,37293,43,95
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0228,2,0.88306,0.84276,0.9274,1.10043,33746,37135,43,115
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0228,3,0.88298,0.84284,0.92713,1.10001,33746,37121,43,127
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0348,0,0.83837,0.86562,0.81278,0.93895,100608,94466,11,19
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0348,1,0.86459,0.86588,0.8633,0.99702,100608,100308,11,30
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0348,2,0.88072,0.85952,0.90299,1.05057,100608,105696,11,41
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0348,3,0.89582,0.87565,0.91694,1.04716,100608,105353,11,51
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0478,0,0.88254,0.99286,0.79429,0.8,525,420,3,3
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0478,1,0.88254,0.99286,0.79429,0.8,525,420,3,3
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0478,2,0.88254,0.99286,0.79429,0.8,525,420,3,3
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0478,3,0.88254,0.99286,0.79429,0.8,525,420,3,3
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0586,0,0.87846,0.94882,0.81782,0.86193,158989,137037,16,31
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0586,1,0.90194,0.94815,0.86002,0.90706,158989,144212,16,47
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0586,2,0.91831,0.94936,0.88923,0.93666,158989,148919,16,63
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0586,3,0.92886,0.94901,0.90955,0.95841,158989,152377,16,79
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0777,0,0.88858,0.8367,0.94732,1.1322,83364,94385,31,60
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0777,1,0.90279,0.8548,0.95649,1.11896,83364,93281,31,91
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0777,2,0.91051,0.86703,0.95859,1.10561,83364,92168,31,121
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0777,3,0.91917,0.88189,0.95974,1.08828,83364,90723,31,149
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0917,0,0.92694,0.93536,0.91868,0.98217,5103,5012,15,24
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0917,1,0.92694,0.93536,0.91868,0.98217,5103,5012,15,24
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0917,2,0.92694,0.93536,0.91868,0.98217,5103,5012,15,24
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0917,3,0.92694,0.93536,0.91868,0.98217,5103,5012,15,24
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0979,0,0.82783,0.97098,0.72147,0.74303,9787,7272,7,9
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0979,1,0.8226,0.8642,0.78482,0.90814,9787,8888,7,15
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0979,2,0.85946,0.92787,0.80045,0.86267,9787,8443,7,20
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0979,3,0.86626,0.93479,0.80709,0.86339,9787,8450,7,22
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0984,0,0.89085,0.91583,0.8672,0.94691,95191,90137,50,79
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0984,1,0.91999,0.9177,0.92229,1.005,95191,95667,50,117
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0984,2,0.92162,0.92236,0.92089,0.9984,95191,95039,50,148
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s0984,3,0.92749,0.92483,0.93016,1.00577,95191,95740,50,174
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1019,0,0.89889,0.83216,0.97726,1.17436,19655,23082,41,67
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1019,1,0.91549,0.86366,0.97395,1.1277,19655,22165,41,106
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1019,2,0.92341,0.88127,0.96978,1.10043,19655,21629,41,137
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1019,3,0.92761,0.88981,0.96876,1.08873,19655,21399,41,163
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1052,0,0.91845,0.87902,0.96158,1.09392,34464,37701,36,65
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1052,1,0.93111,0.90472,0.95909,1.06009,34464,36535,36,87
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1052,2,0.93419,0.90784,0.96211,1.05977,34464,36524,36,95
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1052,3,0.93553,0.91114,0.96126,1.05501,34464,36360,36,101
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1056,0,0.95187,0.95247,0.95127,0.99874,35831,35786,40,64
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1056,1,0.94896,0.94503,0.95292,1.00834,35831,36130,40,72
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1056,2,0.95334,0.9522,0.95448,1.0024,35831,35917,40,76
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1056,3,0.95335,0.95217,0.95454,1.00248,35831,35920,40,78
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1060,0,0.94618,0.91426,0.98041,1.07235,49770,53371,33,63
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1060,1,0.94882,0.92448,0.97448,1.05409,49770,52462,33,77
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1060,2,0.9495,0.92465,0.97571,1.05521,49770,52518,33,80
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1060,3,0.9495,0.92465,0.97571,1.05521,49770,52518,33,80
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1107,0,0.96205,0.94767,0.97687,1.03081,87367,90059,47,83
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1107,1,0.96313,0.9504,0.9762,1.02715,87367,89739,47,88
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1107,2,0.96348,0.95128,0.976,1.02598,87367,89637,47,91
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1107,3,0.96349,0.95127,0.97602,1.02602,87367,89640,47,92
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1109,0,0.95587,0.94632,0.96563,1.02041,67962,69349,39,77
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1109,1,0.95937,0.95167,0.96719,1.0163,67962,69070,39,88
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1109,2,0.95972,0.95105,0.96854,1.01839,67962,69212,39,91
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1109,3,0.95972,0.95105,0.96854,1.01839,67962,69212,39,91
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1113,0,0.95047,0.92251,0.98018,1.06251,42427,45079,41,65
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1113,1,0.95326,0.92929,0.9785,1.05296,42427,44674,41,71
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1113,2,0.95358,0.92995,0.97843,1.05214,42427,44639,41,72
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1113,3,0.95368,0.93016,0.97843,1.0519,42427,44629,41,73
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1152,0,0.95514,0.97098,0.9398,0.96789,78408,75890,44,76
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1152,1,0.95984,0.97203,0.94795,0.97523,78408,76466,44,97
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1152,2,0.96059,0.97329,0.94821,0.97422,78408,76387,44,103
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1152,3,0.96063,0.9733,0.9483,0.97431,78408,76394,44,106
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1166,0,0.9448,0.91765,0.97361,1.06098,62065,65850,35,69
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1166,1,0.95037,0.92975,0.97193,1.04537,62065,64881,35,87
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1166,2,0.95072,0.92899,0.97348,1.04789,62065,65037,35,93
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1166,3,0.95124,0.92966,0.97385,1.04753,62065,65015,35,97
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1187,0,0.95978,0.93855,0.98199,1.04628,55793,58375,44,73
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1187,1,0.96165,0.94102,0.98321,1.04483,55793,58294,44,84
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1187,2,0.96144,0.9406,0.98322,1.04531,55793,58321,44,90
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1187,3,0.9614,0.94051,0.98324,1.04544,55793,58328,44,93
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1292,0,0.9593,0.94395,0.97516,1.03306,295169,304927,55,106
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1292,1,0.96101,0.94706,0.97537,1.02989,295169,303991,55,117
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1292,2,0.96102,0.94708,0.97537,1.02987,295169,303985,55,118
+"convnext_t_v2 + correction-click fine-tune (CPU, decoder only)",MRI,s1292,3,0.96102,0.94708,0.97537,1.02987,295169,303985,55,119

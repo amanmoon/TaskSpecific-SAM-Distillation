@@ -21,7 +21,8 @@ axially are used (CT 71 of 72, MRI 94 of 142).
 
 Inference: each run's own default (config.json "inference": flip TTA + keep-clicked blobs for
 train_point_prompt_large.py runs, the validation-chosen setting incl. z-smoothing for
-train_point_prompt_v2.py runs, plain forward for the U-Net runs). 2.5D runs get their context slices. --variants raw adds a row
+train_point_prompt_v2.py / v3 runs, plain forward for the U-Net runs). 2.5D runs get their context
+slices; train_point_prompt_v3.py runs are tested on each modality's own cache (config.json "caches"). --variants raw adds a row
 without TTA / post-processing for runs whose default uses them.
 
 Outputs (in --out-dir): per_case.csv (same columns as benchmark_multimodal.py, so compare_runs.py
@@ -208,8 +209,14 @@ def main():
             print(f"skip {run_path}: no best.pt")
             continue
         model, cfg, state = load_click_run(run_path, device)
-        size, cases = cases_of(cache_for(cfg, run_path))
-        min_area = max(1, int(round(args.min_click_area * (size / 256) ** 2)))
+        if cfg.get("caches"):   # train_point_prompt_v3.py: every modality on its own grid
+            run_cases = []
+            for mod, d in cfg["caches"].items():
+                size_m, cs = cases_of(d)
+                run_cases += [(c, size_m) for c in cs if c.modality == mod]
+        else:
+            size, cs = cases_of(cache_for(cfg, run_path))
+            run_cases = [(c, size) for c in cs]
         if not (run_path / "train_summary.json").exists():
             print(f"note: {run_path.name} has no train_summary.json - training may still be running; "
                   f"testing its current best.pt (step {state.get('step')})")
@@ -241,14 +248,17 @@ def main():
                 print(f"\n== {name}: {label} ({info[name]['params_M']}M params, best step {state.get('step')})")
                 rng = np.random.default_rng(args.seed)
                 run_rows = []
-                for c in cases:
+                for c, size in run_cases:
                     vol, msk = np.load(c.img_path), np.load(c.msk_path)
+                    ccfg = dict(cfg, **{k: cfg[f"{k}_by_modality"][c.modality] for k in ("click_sigma", "side_gap")
+                                        if c.modality in (cfg.get(f"{k}_by_modality") or {})})
+                    min_area = max(1, int(round(args.min_click_area * (size / 256) ** 2)))
                     if c.case_id not in gts:
                         gts[c.case_id] = load_native_gt(c)
                     if device.type == "cuda":
                         torch.cuda.synchronize()
                     t0 = time.time()
-                    prob, n_sl, n_cl = predict_volume(net, cfg, vol, msk, device, amp, mode, rng,
+                    prob, n_sl, n_cl = predict_volume(net, ccfg, vol, msk, device, amp, mode, rng,
                                                       min_area, max(1, int(round(args.batch * (256 / size) ** 2))),
                                                       raw=(variant == "raw"))
                     if device.type == "cuda":
