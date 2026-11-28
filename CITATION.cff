@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Task-Specific Distillation of SAM2 for CT + MRI Kidney Segmentation"
+type: software
+authors:
+  - family-names: Moon
+    given-names: Aman
+    affiliation: "Indian Institute of Technology Bombay"
+  - family-names: Mishra
+    given-names: Dheeraj
+    affiliation: "Indian Institute of Technology Bombay"
+repository-code: "https://github.com/amanmoon/TaskSpecific-SAM-Distillation"
+license: MIT
+date-released: 2026-11-28
+keywords:
+  - medical image segmentation
+  - knowledge distillation
+  - segment anything
+  - SAM2
+  - kidney
+  - CT
+  - MRI
