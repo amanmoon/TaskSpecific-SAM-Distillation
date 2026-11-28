@@ -2,8 +2,7 @@
 
 `train_point_prompt_v3.py` trains **one** click model for CT and MRI. It reads CT at its native 512 px
 (the change that took CT from 0.963 to 0.973 in v2) and MRI at 256 px, with 256 px training windows so
-every batch mixes both. Every other change sits behind a flag. `../run_point_v3_experiments.sh`
-trained six variants, each changing one thing compared with `v3_base`, for 24 000 steps each with the
+every batch mixes both. Every other change sits behind a flag. We trained six variants, each changing one thing compared with `v3_base`, for 24 000 steps each with the
 same split and seed. All are tested on the 71 CT and 94 MRI axial test volumes with the benchmark
 protocol: one oracle click per kidney piece at its centre on every kidney slice, and Dice per volume
 at native resolution.
@@ -84,16 +83,28 @@ precision from 0.58 to 0.80.
 ## 4. Options not run
 
 `lovasz`, `focal`, `ds` (deep supervision), `convnext_s` and `mri384` (MRI at 384 px, about 30 GB of
-extra cache) are in the experiment script but were not trained. Averaging finished runs is in
+extra cache) are available as flags but were not trained. Averaging finished runs is in
 `ensemble_click_runs.py`. Given §1, expect little from them on one-click MRI.
 
 ## 5. Reproduce
 
 ```bash
-# from phase3_distillation/, like every command in this file
-bash ../run_point_v3_experiments.sh                                      # base corr allplanes ctx2 boundary swin
-EXPS="lovasz convnext_s mri384" bash ../run_point_v3_experiments.sh      # the options not run
-EXPS="" ENSEMBLE="v3_base v3_corr" bash ../run_point_v3_experiments.sh   # average finished runs
+# from phase3_distillation/, like every command in this file; needs the 512 px CT cache and the
+# coverage targets of both caches (see the Phase 3 README)
+V3="--ct-cache ../data/multimodal_cache_512_ct --mri-cache ../data/multimodal_cache_256 --iters 24000"
+python train_point_prompt_v3.py $V3 --out-dir runs_point/v3_base
+python train_point_prompt_v3.py $V3 --prompt corrective --out-dir runs_point/v3_corr
+python train_point_prompt_v3.py $V3 --train-planes axial coronal sagittal --out-dir runs_point/v3_allplanes
+python train_point_prompt_v3.py $V3 --context 2 --out-dir runs_point/v3_ctx2
+python train_point_prompt_v3.py $V3 --loss bce_dice_boundary --out-dir runs_point/v3_boundary
+python train_point_prompt_v3.py $V3 --encoder swin_t --out-dir runs_point/v3_swin
+
+# options that were not trained, e.g.
+python train_point_prompt_v3.py $V3 --loss bce_lovasz --out-dir runs_point/v3_lovasz
+python train_point_prompt_v3.py $V3 --encoder convnext_small --out-dir runs_point/v3_convnext_s
+
+# average finished runs into one model and test it
+python ensemble_click_runs.py --runs runs_point/v3_base runs_point/v3_corr --out-dir runs_point/v3_ensemble
 ```
 
 Results table: [`results/click_v3/RESULTS.md`](results/click_v3/RESULTS.md) (`summarize_click_runs.py`).

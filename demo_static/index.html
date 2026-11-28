@@ -45,7 +45,7 @@ button, select, input { font: inherit; color: inherit; }
 .device.cpu i { background: var(--gold); }
 
 /* ---------- layout ---------- */
-.layout { display: grid; grid-template-columns: 330px 1fr; height: calc(100% - 48px); }
+.layout { display: grid; grid-template-columns: 352px 1fr; height: calc(100% - 48px); }
 .side { border-right: 1px solid var(--line); overflow-y: auto; padding: 4px 0 24px; }
 .block { padding: 14px 16px 16px; border-bottom: 1px solid var(--line); }
 .block:last-child { border-bottom: 0; }
@@ -78,21 +78,83 @@ select {
 }
 .linkbtn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
 
-/* ---------- model list ---------- */
-.group { margin-top: 12px; }
-.group:first-of-type { margin-top: 2px; }
-.group h3 { font-size: 12.5px; font-weight: 500; color: var(--muted); margin: 0 0 4px; }
-.model {
-  display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; padding: 7px 8px; margin: 0 -8px;
-  border-radius: var(--radius); cursor: pointer;
+/* ---------- model browser ---------- */
+.mhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mhead h2 { margin: 0; }
+.mcount { color: var(--muted); font-size: 12.5px; text-align: right; }
+.mcount b { color: var(--text); font-weight: 500; }
+.mcount .linkbtn { margin: 0; font-size: 12.5px; }
+.search {
+  width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 6px 8px; min-width: 0;
 }
+.search::placeholder { color: #7f8891; }
+.mfilters { display: grid; gap: 6px; margin: 10px 0 6px; }
+.frow { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: start; }
+.frow > span { color: var(--muted); font-size: 12.5px; padding-top: 3px; }
+.pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.pill {
+  background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px;
+  font-size: 12.5px; color: var(--muted); cursor: pointer; line-height: 1.5;
+}
+.pill small { font-size: 11px; color: #7f8891; margin-left: 4px; }
+.pill:hover:not(:disabled) { border-color: #5a636d; color: var(--text); }
+.pill[aria-pressed=true] { background: var(--raised); color: var(--text); border-color: var(--gold); }
+.pill[aria-pressed=true] small { color: var(--muted); }
+.pill:disabled { opacity: .4; cursor: default; }
+.frow .seg button { padding: 3px 9px; font-size: 12.5px; }
+.mlist { max-height: min(60vh, 720px); overflow-y: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: thin; }
+.msec { display: flex; align-items: baseline; gap: 8px; margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.msec:first-child { border-top: 0; padding-top: 0; margin-top: 4px; }
+.msec span { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.msec small { color: var(--muted); font-size: 12px; }
+details.group { margin-top: 8px; }
+details.group > summary {
+  list-style: none; display: flex; align-items: baseline; gap: 7px; cursor: pointer; padding: 3px 0;
+  font-size: 13px; font-weight: 700; border-radius: 3px;
+}
+details.group > summary::-webkit-details-marker { display: none; }
+details.group > summary::before {
+  content: ""; flex: none; width: 0; height: 0; border-left: 5px solid var(--muted);
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; transform: translateY(-1px); transition: transform .15s;
+}
+details.group[open] > summary::before { transform: translateY(-1px) rotate(90deg); }
+details.group > summary .gc { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.group .ghint { color: var(--muted); font-size: 12.5px; margin: 0 0 2px 12px; }
+.mnote { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0 -8px; border-radius: var(--radius); }
 .model:hover { background: var(--raised); }
+.model .mrow { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 3px 8px; padding: 7px 0 7px 8px; cursor: pointer; }
+.model.off .mrow { cursor: default; }
+.model.off .name, .model.off .meta > :not(.why) { opacity: .55; }
 .model input { margin: 3px 0 0; accent-color: var(--gold); width: 15px; height: 15px; }
 .model .name { font-weight: 500; line-height: 1.3; }
-.model .meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12.5px; color: var(--muted); }
+.model .meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 12.5px; color: var(--muted); }
 .model .meta b { color: var(--text); font-weight: 500; }
+.model .why { color: var(--danger); }
 .model .chip { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: 0; }
-.group .ghint { color: var(--muted); font-size: 12.5px; margin: -2px 0 4px; }
+.badges { display: inline-flex; gap: 4px; }
+.model .rank { display: inline-block; min-width: 20px; margin-right: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.model .meta .hl, .model .meta .hl b { color: var(--gold); }
+.seg.dim button[aria-pressed=false] { color: #7f8891; }
+.badge {
+  border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; font-size: 11.5px; line-height: 17px;
+  color: var(--muted); white-space: nowrap;
+}
+.infob {
+  align-self: start; margin: 6px 6px 0 2px; width: 20px; height: 20px; border-radius: 50%; padding: 0;
+  border: 1px solid var(--line); background: transparent; color: var(--muted); font: 700 11px/18px var(--font);
+  cursor: pointer;
+}
+.infob:hover, .infob[aria-expanded=true] { color: var(--text); border-color: #6b7580; }
+.details {
+  grid-column: 1 / -1; margin: -2px 10px 9px 34px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 10px; font-size: 12.5px;
+}
+.details[hidden] { display: none; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.details .src { color: var(--muted); }
 
 /* ---------- click prompts ---------- */
 .clickstat { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
@@ -214,7 +276,7 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
       <path d="M2 13.5c2.3-.4 4.1.4 5.4 1.7" fill="none" stroke="#6fe3ff" stroke-width="1.8" stroke-linecap="round"/>
     </svg>
     <h1>Kidney segmentation</h1>
-    <p>CT and MRI with SAM2-distilled students</p>
+    <p>SAM2 teachers and their CT + MRI students</p>
   </div>
   <div class="device" id="device"><i></i><span>Connecting…</span></div>
 </header>
@@ -243,20 +305,39 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
     </section>
 
     <section class="block">
-      <h2>Models</h2>
-      <p class="hint">Tick a model to run it on the scan. Each model gets its own panel, and all panels scroll together.</p>
-      <div id="models"></div>
+      <div class="mhead"><h2>Models</h2><span class="mcount" id="modelCount"></span></div>
+      <input type="search" class="search" id="modelSearch" placeholder="Search models, e.g. ConvNeXt, KD, v3, pilot" aria-label="Search models" autocomplete="off">
+      <div class="mfilters">
+        <div class="frow"><span>Prompt</span><div class="pills" id="promptPills" role="group" aria-label="Show models by prompt"></div></div>
+        <div class="frow"><span>Training</span><div class="pills" id="trainPills" role="group" aria-label="Show models by training type"></div></div>
+        <div class="frow"><span>Group by</span>
+          <div class="seg" id="groupSeg" role="group" aria-label="Group the models by">
+            <button data-by="role" aria-pressed="true">Role and prompt</button>
+            <button data-by="training" aria-pressed="false">Training type</button>
+          </div>
+        </div>
+        <div class="frow"><span>Sort by</span>
+          <div class="seg" id="sortSeg" role="group" aria-label="Sort the models by">
+            <button data-sort="default" aria-pressed="true" title="Teachers first, then students, in their groups">Groups</button>
+            <button data-sort="mean" aria-pressed="false" title="Rank every model by the average of its CT and MRI test Dice">Average</button>
+            <button data-sort="ct" aria-pressed="false" title="Rank every model by its CT test Dice">CT</button>
+            <button data-sort="mri" aria-pressed="false" title="Rank every model by its MRI test Dice">MRI</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Tick a model to run it on the scan. Each model gets its own panel, and all panels scroll together. <b>i</b> shows a model's input, output, training and scores. Ground truth, at the top, shows the scan's expert mask.</p>
+      <div class="mlist" id="models"></div>
     </section>
 
     <section class="block" id="clickBlock" hidden>
-      <h2>Click prompts</h2>
-      <p class="hint">Click models segment one axial slice from one click per kidney. Tick one, then click the middle of each kidney on an axial slice. Click a marker to remove it; another click moves the nearer marker. Models trained with correction clicks also take more clicks per slice: click where kidney is missing, Shift + click where the prediction is not kidney.</p>
-      <div class="clickstat" id="clickStat">No clicks yet</div>
+      <h2>Prompts</h2>
+      <p class="hint" id="promptHint"></p>
+      <div class="clickstat" id="clickStat">No prompts yet</div>
       <div class="btnrow">
-        <button class="btn" id="clearSlice" disabled title="Remove the clicks on this slice (C)">Clear this slice</button>
-        <button class="btn" id="clearAll" disabled title="Remove every click on this scan">Clear all</button>
+        <button class="btn" id="clearSlice" disabled title="Remove the clicks and boxes on this slice (C)">Clear this slice</button>
+        <button class="btn" id="clearAll" disabled title="Remove every click and box on this scan">Clear all</button>
       </div>
-      <button class="btn wide" id="oracleBtn" disabled title="Needs a ground-truth mask and a ticked click model">Click every kidney slice from the ground truth</button>
+      <button class="btn wide" id="oracleBtn" disabled title="Needs a ground-truth mask and a ticked point or box model">Prompt every kidney slice from the ground truth</button>
     </section>
 
     <section class="block">
@@ -266,7 +347,7 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
         <input type="range" id="thr" min="0.05" max="0.95" step="0.05" value="0.5">
       </div>
       <div class="ctl">
-        <label class="check"><input type="checkbox" id="pp" checked><span>Keep only the kidney components: the two largest in 3D, or for click models the clicked ones</span></label>
+        <label class="check"><input type="checkbox" id="pp" checked><span>Keep only the kidney components: the two largest in 3D, or for click students the clicked ones (SAM2 is shown as predicted, as in its tests)</span></label>
       </div>
       <div class="ctl">
         <label class="top-label">Overlay</label>
@@ -314,7 +395,7 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
         <div class="inner">
           <div class="idle">
             <h2>Drop a CT or MRI scan here</h2>
-            <p>The selected models segment both kidneys in every slice. Scroll one panel and the others follow.</p>
+            <p>No-prompt models segment both kidneys in every slice; point and box models segment the slices you prompt. Scroll one panel and the others follow.</p>
             <button class="primary" id="browse">Choose a NIfTI file</button>
             <div class="quick" id="quick"></div>
           </div>
@@ -338,7 +419,7 @@ kbd { font: inherit; font-size: 11.5px; border: 1px solid var(--line); border-bo
       </div>
       <div class="status">
         <span id="readout"></span>
-        <span class="keys"><kbd>Wheel</kbd> or <kbd>↑</kbd><kbd>↓</kbd> slices, <kbd>Ctrl</kbd>+wheel zoom, drag to pan, <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> planes, <kbd>Space</kbd> play</span>
+        <span class="keys"><kbd>Wheel</kbd> or <kbd>↑</kbd><kbd>↓</kbd> slices, <kbd>Ctrl</kbd>+wheel zoom, drag to pan, <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> planes, <kbd>Space</kbd> play, <kbd>/</kbd> find a model</span>
       </div>
     </div>
   </section>
@@ -380,8 +461,11 @@ const S = {
   selected: [], results: {}, colors: {},
   thr: 0.5, previewCut: null, pp: true, mode: "fill", opacity: 0.45, gtLine: true,
   hover: null, userScrolled: false, playing: null, maskVersion: 0,
-  clicks: {},            // native axial slice z -> [[x, y], ...] canonical voxel coordinates, shared by all click models
-  clickHint: false, clickWarned: false,
+  clicks: {},            // native axial slice z -> [[x, y], ...] canonical voxel coordinates, shared by all point models
+  boxes: {},             // native axial slice z -> [[x0, y0, x1, y1], ...] canonical voxel coordinates, shared by all box models
+  drawBox: null,         // the box being dragged, canonical [x0, y0, x1, y1]
+  clickHint: false, clickWarned: false, boxHint: false,
+  showGt: true,          // show the ground truth as its own panel when the scan has one
 };
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -442,65 +526,278 @@ async function boot() {
   dev.querySelector("span").textContent = S.info.device;
   if (S.info.device_type === "cpu") dev.classList.add("cpu");
   for (const r of S.info.runs) S.runs[r.id] = r;
-  // default selection: best benchmarked prompt-free model (click models wait for clicks)
-  const free = S.info.runs.filter((r) => r.kind !== "click");
-  const ranked = free.filter((r) => r.metrics && r.metrics.mean_dice != null)
+  // default selection: the best prompt-free student on the test set (prompted models wait for prompts)
+  const free = S.info.runs.filter((r) => r.kind === "volume" && r.available);
+  const ranked = free.filter((r) => r.metrics && r.metrics.split === "test" && r.metrics.mean_dice != null)
     .sort((a, b) => b.metrics.mean_dice - a.metrics.mean_dice);
   const first = ranked[0] || free[0];
   if (first) select(first.id, true);
-  $("clickBlock").hidden = !S.info.runs.some((r) => r.kind === "click");
+  $("clickBlock").hidden = !S.info.runs.some((r) => r.kind === "click" || r.kind === "box");
   buildModelList();
   buildExamples();
   updateClickUI();
 }
 
+// ------------------------------------------------------------------ model browser
+// Teachers (fine-tuned / base SAM2) first, then students by prompt; or grouped by training type.
+// Prompt and training filters, a search box, collapsible groups and a details row per model.
+const PROMPT_RANK = { box: 0, point: 1, none: 2 };
+const ROLE_RANK = { teacher: 0, student: 1 };
+const MB = { prompt: "all", training: "all", q: "", by: "role", sort: "default", closed: { student_pilot: true, "rank:val": true }, open: new Set(), shown: null };
+const SORT_NAMES = { mean: "average", ct: "CT", mri: "MRI" };
+function sortValue(r, key) {   // the Dice a ranking sorts by: CT, MRI or their average
+  const m = r.metrics;
+  if (!m) return null;
+  const v = key === "ct" ? m.ct_dice : key === "mri" ? m.mri_dice : m.mean_dice;
+  return v == null ? null : v;
+}
+const promptLabel = (k) => ({ box: "Box", point: "Point", none: "No prompt" }[k] || k);
+function trainingInfo(k) { return (S.info && S.info.catalog.training.find((t) => t.key === k)) || { label: k, hint: "" }; }
+const filtering = () => !!(MB.q || MB.prompt !== "all" || MB.training !== "all");
+const fmtParams = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+
+function runMatches(r, skip) {
+  if (skip !== "prompt" && MB.prompt !== "all" && r.prompt !== MB.prompt) return false;
+  if (skip !== "training" && MB.training !== "all" && r.training !== MB.training) return false;
+  if (MB.q) {
+    const hay = [r.label, r.name, r.method, r.arch, r.family, r.id, r.folder, promptLabel(r.prompt),
+      trainingInfo(r.training).label, r.role].join(" ").toLowerCase();
+    if (!MB.q.split(/\s+/).every((w) => hay.includes(w))) return false;
+  }
+  return true;
+}
+function runScore(r) {   // test Dice first, validation-only (pilot) and single-modality runs after
+  const m = r.metrics;
+  if (!m) return -3;
+  const v = m.mean_dice != null ? m.mean_dice : m.ct_dice != null ? m.ct_dice - 1 : m.mri_dice != null ? m.mri_dice - 1 : null;
+  return v == null ? -3 : m.split === "val" ? v - 2 : v;
+}
+function runCmp(a, b) {
+  return (ROLE_RANK[a.role] - ROLE_RANK[b.role]) || (a.role === "teacher" && b.role === "teacher" ? a.order - b.order : 0)
+    || (PROMPT_RANK[a.prompt] - PROMPT_RANK[b.prompt]) || (Number(b.available) - Number(a.available))
+    || (runScore(b) - runScore(a)) || a.label.localeCompare(b.label);
+}
+
+function buildPills() {
+  const cat = S.info.catalog;
+  const make = (id, dim, opts) => {
+    const box = $(id);
+    box.innerHTML = "";
+    for (const [key, label, hint] of [["all", "All", ""], ...opts]) {
+      const n = S.info.runs.filter((r) => runMatches(r, dim) && (key === "all" || r[dim] === key)).length;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pill";
+      b.setAttribute("aria-pressed", String(MB[dim] === key));
+      b.disabled = !n && MB[dim] !== key;
+      if (hint) b.title = hint;
+      b.innerHTML = `${esc(label)}<small>${n}</small>`;
+      b.addEventListener("click", () => { MB[dim] = MB[dim] === key && key !== "all" ? "all" : key; buildModelList(); });
+      box.appendChild(b);
+    }
+  };
+  make("promptPills", "prompt", cat.prompts.map((p) => [p.key, p.label, ""]));
+  make("trainPills", "training", cat.training.map((t) => [t.key, t.label, t.hint]));
+  document.querySelectorAll("#groupSeg button").forEach((b) => b.setAttribute("aria-pressed", String(MB.sort === "default" && b.dataset.by === MB.by)));
+  $("groupSeg").classList.toggle("dim", MB.sort !== "default");
+  document.querySelectorAll("#sortSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === MB.sort)));
+}
+
 function buildModelList() {
   const box = $("models");
   if (!S.info.runs.length) {
-    box.innerHTML = '<p class="hint">No trained models found. The server looks for runs/&lt;group&gt;/&lt;run&gt;/config.json with best.pt next to it.</p>';
+    box.innerHTML = '<p class="hint">No trained models found. The server looks for runs/&lt;group&gt;/&lt;run&gt;/config.json with best.pt next to it, and for the SAM2 checkpoints.</p>';
     return;
   }
-  const groups = {};
-  for (const r of S.info.runs) (groups[r.group] = groups[r.group] || []).push(r);
-  const score = (r) => (r.metrics && r.metrics.mean_dice != null ? r.metrics.mean_dice : -1);
-  const clickGroup = (g) => groups[g].every((r) => r.kind === "click");
-  // prompt-free groups first (best first), click-prompted groups last: they need clicks to show anything
-  const order = Object.keys(groups).sort((a, b) => (clickGroup(a) - clickGroup(b)) ||
-    (Math.max(...groups[b].map(score)) - Math.max(...groups[a].map(score))));
-  box.innerHTML = "";
-  for (const g of order) {
-    const div = document.createElement("div");
-    div.className = "group";
-    div.innerHTML = clickGroup(g)
-      ? `<h3>${esc(g)} · one click per kidney</h3><p class="ghint">Segments the axial slice you click on</p>`
-      : `<h3>${esc(g)}</h3>`;
-    for (const r of groups[g].sort((a, b) => score(b) - score(a))) {
-      const m = r.metrics;
-      const meta = [];
-      const click = r.kind === "click";
-      const src = m ? (click ? `3D test Dice with one centre click per kidney on every kidney slice, from ${m.source}` : `Test-set Dice from ${m.source}`) : "";
-      if (r.params_m != null) meta.push(`<span><b>${r.params_m.toFixed(2)}</b> M params</span>`);
-      meta.push(`<span>${r.img_size} px${click ? ", axial" : ""}</span>`);
-      if (m && m.ct_dice != null) meta.push(`<span title="${esc(src)}">CT <b>${fmt(m.ct_dice)}</b></span>`);
-      if (m && m.mri_dice != null) meta.push(`<span title="${esc(src)}">MRI <b>${fmt(m.mri_dice)}</b></span>`);
-      const lab = document.createElement("label");
-      lab.className = "model";
-      lab.title = `${r.family || r.arch}\n${click ? "" : "runs/"}${r.id}`;
-      lab.innerHTML = `<input type="checkbox" data-rid="${esc(r.id)}" ${S.selected.includes(r.id) ? "checked" : ""}>
-        <span class="name"><span class="chip" style="background:${S.colors[r.id] || "transparent"}"></span>${esc(r.name)}</span>
-        <span class="meta">${meta.join("")}</span>`;
-      lab.querySelector("input").addEventListener("change", (e) => select(r.id, e.target.checked));
-      div.appendChild(lab);
-    }
-    box.appendChild(div);
+  buildPills();
+  const cat = S.info.catalog;
+  const list = S.info.runs.filter((r) => runMatches(r));
+  let sections;
+  if (MB.sort !== "default") {
+    // one ranked list, best first: test Dice, then the pilot's validation Dice, then models without this score
+    const key = MB.sort, name = SORT_NAMES[key];
+    const cmp = (a, b) => (sortValue(b, key) - sortValue(a, key)) || ((sortValue(b, "mean") || 0) - (sortValue(a, "mean") || 0))
+      || a.label.localeCompare(b.label);
+    const test = list.filter((r) => sortValue(r, key) != null && r.metrics.split === "test").sort(cmp);
+    const val = list.filter((r) => sortValue(r, key) != null && r.metrics.split !== "test").sort(cmp);
+    const none = list.filter((r) => sortValue(r, key) == null).sort(runCmp);
+    // click students are tested on the axial test volumes only: say so when the ranking mixes the two test sets
+    const mods = key === "ct" ? ["ct"] : key === "mri" ? ["mri"] : ["ct", "mri"];
+    const nOf = (click) => {
+      const r = test.find((x) => (x.kind === "click" && !x.sam) === click && mods.every((m) => x.metrics[m + "_n"] != null));
+      return r ? mods.map((m) => r.metrics[m + "_n"]) : null;
+    };
+    const a = nOf(true), b = nOf(false);
+    const sets = (n) => mods.map((m, i) => `${n[i]} ${m.toUpperCase()}`).join(" / ");
+    const note = a && b && a.some((v, i) => v !== b[i])
+      ? `Click students are tested on ${sets(a)} volumes (axial scans only), the other models on all ${sets(b)} test volumes, so compare across the two with care.`
+      : "";
+    sections = [{ title: `Ranked by ${name} Dice`, sub: "best first", note, groups: [
+      { key: "rank:test", title: `${name === "average" ? "Average of CT and MRI" : name} test Dice`, runs: test, sorted: true, ranked: true },
+      { key: "rank:val", title: "Validation Dice only (CPU pilot)", hint: "12 validation volumes at 128 px, not the test set", runs: val, sorted: true, hl: true },
+      { key: "rank:none", title: `No ${name} score`, hint: key === "ct" ? "" : "Trained and tested on one modality only", runs: none },
+    ] }];
+  } else if (MB.by === "training") {
+    sections = [{ groups: cat.training.map((t) => ({ key: "t:" + t.key, title: t.label, hint: t.hint, runs: list.filter((r) => r.training === t.key) })) }];
+  } else {
+    const groupsOf = (role) => cat.groups.filter((g) => g.role === role).map((g) => ({ ...g, runs: list.filter((r) => r.group === g.key) }));
+    sections = [
+      { title: "Teachers", sub: "SAM2.1 Hiera-L, box or point prompts", groups: groupsOf("teacher") },
+      { title: "Students", sub: "1.3 to 32 M params", groups: groupsOf("student"),
+        note: MB.prompt === "box" ? "No student takes a box prompt: the box models are the SAM2 teachers above." : "" },
+    ];
   }
+  const scroll = box.scrollTop;
+  box.innerHTML = "";
+  const ref = document.createElement("div");
+  ref.className = "msec";
+  ref.innerHTML = "<span>Reference</span><small>the scan's expert mask</small>";
+  box.appendChild(ref);
+  box.appendChild(gtRow());
+  let shown = 0;
+  for (const sec of sections) {
+    const groups = sec.groups.filter((g) => g.runs.length);
+    if (!groups.length && !sec.note) continue;
+    if (sec.title) {
+      const h = document.createElement("div");
+      h.className = "msec";
+      h.innerHTML = `<span>${esc(sec.title)}</span><small>${esc(sec.sub || "")}</small>`;
+      box.appendChild(h);
+    }
+    if (sec.note) {
+      const p = document.createElement("p");
+      p.className = "mnote"; p.textContent = sec.note;
+      box.appendChild(p);
+    }
+    if (!groups.length) continue;
+    for (const g of groups) {
+      const det = document.createElement("details");
+      det.className = "group"; det.dataset.key = g.key;
+      det.open = filtering() || !MB.closed[g.key];
+      det.innerHTML = `<summary><span>${esc(g.title)}</span><span class="gc"></span></summary>` +
+        (g.hint ? `<p class="ghint">${esc(g.hint)}</p>` : "");
+      det.addEventListener("toggle", () => { if (!filtering()) MB.closed[g.key] = !det.open; });
+      let k = 0;
+      for (const r of g.sorted ? g.runs : g.runs.slice().sort(runCmp)) {
+        const ranked = MB.sort !== "default";   // a ranking mixes groups: rows use their full names
+        det.appendChild(modelRow(r, g.ranked ? { rank: ++k, hl: MB.sort, full: true } : g.hl ? { hl: MB.sort, full: true } : { full: ranked }));
+      }
+      box.appendChild(det);
+      shown += g.runs.length;
+    }
+  }
+  if (!shown) {
+    const p = document.createElement("p");
+    p.className = "mnote";
+    p.textContent = "No model matches. Clear the search or pick All.";
+    box.appendChild(p);
+  }
+  MB.shown = shown;
+  box.scrollTop = scroll;
+  refreshChips();
+}
+
+function gtRow() {   // "Ground truth": shows / hides the ground-truth panel; usable when the scan has one
+  const el = document.createElement("div");
+  const has = !!S.gt, on = has && S.showGt;
+  el.className = "model gtrow" + (has ? "" : " off");
+  const file = has ? String(S.vol.gt_name || "loaded mask") : "";
+  const meta = has
+    ? `<span title="${esc(file)}">${esc(file.length > 34 ? file.slice(0, 33) + "…" : file)}</span><span><b>${fmt(S.vol.gt_ml, 1)}</b> mL</span>`
+    : `<span>${S.vol ? "This scan has no ground truth: add one under Scan" : "Load a test case to compare the models with it"}</span>`;
+  el.innerHTML = `<label class="mrow" title="${has ? "Show the ground truth as its own panel" : "No ground truth for this scan"}">
+      <input type="checkbox" id="gtToggle"${on ? " checked" : ""}${has ? "" : " disabled"}>
+      <span class="name"><span class="chip" style="background:${on ? "#6fe3ff" : "transparent"}"></span>Ground truth</span>
+      <span class="meta">${meta}</span>
+    </label>`;
+  el.querySelector("input").addEventListener("change", (e) => setShowGt(e.target.checked));
+  return el;
+}
+function updateGtRow() {
+  const old = document.querySelector("#models .gtrow");
+  if (old) old.replaceWith(gtRow()); else if (S.info) buildModelList();
+}
+function setShowGt(on) {
+  S.showGt = !!on;
+  updateGtRow();
+  if (S.vol) { buildPanels(); renderAll(); }
+}
+function metricTip(m) {
+  const n = [m.ct_n != null ? `${m.ct_n} CT` : "", m.mri_n != null ? `${m.mri_n} MRI` : ""].filter(Boolean).join(" / ");
+  return `${m.split === "val" ? "Validation" : "Test"} Dice${n ? ` on ${n} volumes` : ""}${m.protocol ? `; ${m.protocol}` : ""} (${m.source})`;
+}
+function detailRows(r) {
+  const m = r.metrics, rows = [];
+  rows.push(["Input", esc(r.input)]);
+  rows.push(["Output", esc(r.output)]);
+  rows.push(["Training", esc(r.trained)]);
+  if (m) {
+    const parts = [];
+    if (m.ct_dice != null) parts.push(`CT ${fmt(m.ct_dice)}${m.ct_n ? ` (${m.ct_n} volumes)` : ""}`);
+    if (m.mri_dice != null) parts.push(`MRI ${fmt(m.mri_dice)}${m.mri_n ? ` (${m.mri_n})` : ""}`);
+    rows.push([m.split === "val" ? "Validation" : "Test", `${esc(parts.join(", "))}${m.protocol ? esc("; " + m.protocol) : ""}. <span class="src">${esc(m.source)}</span>`]);
+    if (m.corrections && m.corrections.length) {
+      const c = m.corrections[m.corrections.length - 1];
+      rows.push(["Corrections", esc(`with ${c.k} more clicks per kidney slice: CT ${fmt(c.ct)}, MRI ${fmt(c.mri)}`)]);
+    }
+  } else rows.push(["Scores", "No benchmark result in the folder"]);
+  rows.push(["Model", esc(`${r.family || r.arch}, ${r.grid}${r.params_m != null ? `, ${fmtParams(r.params_m)} M params` : ""}`)]);
+  rows.push(["Folder", esc(r.folder)]);
+  for (const n of r.notes || []) rows.push(["Note", esc(n)]);
+  return rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
+}
+function modelRow(r, opts = {}) {
+  const el = document.createElement("div");
+  el.className = "model" + (r.available ? "" : " off");
+  el.dataset.rid = r.id;
+  const m = r.metrics, kind = [], score = [];
+  const tr = trainingInfo(r.training);
+  const train = r.method && r.training !== "kd" ? `${tr.label}, ${r.method}` : tr.label;
+  kind.push(`<span class="badges"><span class="badge" title="Prompt">${esc(promptLabel(r.prompt))}</span>` +
+    `<span class="badge" title="${esc(tr.hint)}">${esc(train)}</span></span>`);
+  if (r.params_m != null) kind.push(`<span title="Parameters">${fmtParams(r.params_m)} M</span>`);
+  if (m) {
+    const tip = esc(metricTip(m));
+    const cls = (k) => (opts.hl === k ? ' class="hl"' : "");
+    if (m.split === "val") score.push(`<span title="${tip}">Validation</span>`);
+    if (opts.hl === "mean" && m.mean_dice != null) score.push(`<span${cls("mean")} title="Average of the CT and MRI Dice">Average <b>${fmt(m.mean_dice)}</b></span>`);
+    if (m.ct_dice != null) score.push(`<span${cls("ct")} title="${tip}">CT <b>${fmt(m.ct_dice)}</b></span>`);
+    if (m.mri_dice != null) score.push(`<span${cls("mri")} title="${tip}">MRI <b>${fmt(m.mri_dice)}</b></span>`);
+  }
+  if (!r.available) score.push(`<span class="why">${esc(r.unavailable || "Not available")}</span>`);
+  const open = MB.open.has(r.id);
+  el.innerHTML = `<label class="mrow" title="${esc(r.name)}">
+      <input type="checkbox" data-rid="${esc(r.id)}"${S.selected.includes(r.id) ? " checked" : ""}${r.available ? "" : " disabled"}>
+      <span class="name">${opts.rank ? `<span class="rank">${opts.rank}</span>` : ""}<span class="chip"></span>${esc(opts.full ? r.name : r.label)}</span>
+      <span class="meta">${kind.join("")}</span>
+      ${score.length ? `<span class="meta">${score.join("")}</span>` : ""}
+    </label>
+    <button class="infob" type="button" aria-expanded="${open}" aria-label="Details of ${esc(r.name)}" title="Input, output, training and scores">i</button>
+    <dl class="details"${open ? "" : " hidden"}>${detailRows(r)}</dl>`;
+  el.querySelector("input").addEventListener("change", (e) => select(r.id, e.target.checked));
+  const ib = el.querySelector(".infob"), dl = el.querySelector(".details");
+  ib.addEventListener("click", () => {
+    const show = dl.hidden;
+    dl.hidden = !show; ib.setAttribute("aria-expanded", String(show));
+    if (show) MB.open.add(r.id); else MB.open.delete(r.id);
+  });
+  return el;
 }
 function refreshChips() {
   document.querySelectorAll("#models .model").forEach((el) => {
-    const rid = el.querySelector("input").dataset.rid;
+    const rid = el.dataset.rid;
     el.querySelector(".chip").style.background = S.colors[rid] || "transparent";
     el.querySelector("input").checked = S.selected.includes(rid);
   });
+  document.querySelectorAll("#models details.group").forEach((d) => {
+    const n = d.querySelectorAll(".model").length, t = d.querySelectorAll(".model input:checked").length;
+    d.querySelector(".gc").textContent = t ? `${n} · ${t} ticked` : String(n);
+  });
+  if (!S.info) return;
+  const total = S.info.runs.length, shown = MB.shown == null ? total : MB.shown, k = S.selected.length;
+  $("modelCount").innerHTML = (shown === total ? `${total} models` : `${shown} of ${total} shown`) +
+    (k ? ` · <b>${k}</b> ticked · <button class="linkbtn" type="button" id="untickAll">untick all</button>` : "");
+  const u = $("untickAll");
+  if (u) u.onclick = () => { for (const rid of S.selected.slice()) select(rid, false); };
 }
 
 function buildExamples() {
@@ -541,6 +838,7 @@ function buildExamples() {
 
 // ------------------------------------------------------------------ selection / runs
 function select(rid, on) {
+  if (on && S.runs[rid] && !S.runs[rid].available) return;
   if (on && !S.selected.includes(rid)) {
     S.selected.push(rid);
     if (!S.colors[rid]) {
@@ -549,7 +847,7 @@ function select(rid, on) {
     }
     if (S.vol) {
       const r = S.results[rid];
-      if (isClick(rid)) { if (!r) initClick(rid); else resyncClick(rid); }
+      if (isPrompted(rid)) { if (!r) initClick(rid); else resyncClick(rid); }
       else if (!r || r.state === "error") runModel(rid);
     }
   } else if (!on) {
@@ -560,7 +858,7 @@ function select(rid, on) {
   updateClickUI();
   if (S.vol) { buildPanels(); renderAll(); }
 }
-function startModel(rid) { if (isClick(rid)) initClick(rid); else runModel(rid); }
+function startModel(rid) { if (isPrompted(rid)) initClick(rid); else runModel(rid); }
 
 async function runModel(rid) {
   const vid = S.vol.vid;
@@ -601,7 +899,7 @@ async function fetchMask(rid, version) {
 
 async function refreshMasks() {
   const v = ++S.maskVersion;
-  const done = S.selected.filter((rid) => S.results[rid] && S.results[rid].prob && (!isClick(rid) || S.results[rid].server));
+  const done = S.selected.filter((rid) => S.results[rid] && S.results[rid].prob && (!isPrompted(rid) || S.results[rid].server));
   try {
     await Promise.all(done.map((rid) => fetchMask(rid, v)));
   } catch (e) { toast(e.message); }
@@ -610,18 +908,25 @@ async function refreshMasks() {
   buildPanels(); renderAll();
 }
 
-// ------------------------------------------------------------------ click-prompted models
+// ------------------------------------------------------------------ prompted models (points and boxes)
 // Clicks live in S.clicks (native axial slice -> canonical (x, y) voxel per kidney) and are shared by
-// every ticked click model. Each model's result keeps what was last sent to the server (r.sent) and
-// the slices that still need sending (r.dirty); one request per model is in flight at a time.
+// every ticked point model (click students, SAM2 with one point); boxes live in S.boxes and are shared
+// by every ticked box model (SAM2 with a box). Each model's result keeps what was last sent to the server
+// (r.sent) and the slices that still need sending (r.dirty); one request per model is in flight at a time.
 const isClick = (rid) => !!(S.runs[rid] && S.runs[rid].kind === "click");
+const isBoxRun = (rid) => !!(S.runs[rid] && S.runs[rid].kind === "box");
+const isPrompted = (rid) => isClick(rid) || isBoxRun(rid);
 const clickRids = () => S.selected.filter(isClick);
+const boxRids = () => S.selected.filter(isBoxRun);
+const promptRids = () => S.selected.filter(isPrompted);
+const promptMap = (rid) => (isBoxRun(rid) ? S.boxes : S.clicks);
 const stride = () => (S.vol ? S.vol.display.stride : 1);
 const clickZ = () => S.slice.axial * stride();   // native axial slice of the axial slice on screen
-function maxClicks() {   // positive clicks per slice that every ticked click model accepts
+function maxClicks() {   // positive clicks per slice that every ticked point model accepts
   const m = clickRids().map((rid) => S.runs[rid].max_clicks || 2);
   return m.length ? Math.min(...m) : 2;
 }
+const maxBoxes = () => (S.info && S.info.max_boxes) || 2;
 const isNeg = (pt) => pt.length > 2 && pt[2] < 0;   // [x, y, -1] = negative (correction) click
 const negOK = () => clickRids().some((rid) => S.runs[rid].negative_clicks);
 function emptyProfiles() {
@@ -630,15 +935,16 @@ function emptyProfiles() {
 }
 function initClick(rid) {
   const n = S.img.length;
-  S.results[rid] = { kind: "click", state: "done", prob: new Uint8Array(n), mask: new Uint8Array(n),
+  S.results[rid] = { kind: S.runs[rid].kind, prompted: true, state: "done", prob: new Uint8Array(n), mask: new Uint8Array(n),
     profiles: emptyProfiles(), stats: null, server: false, busy: false, dirty: new Set(), reset: false, sent: {} };
   resyncClick(rid);
 }
-function resyncClick(rid) {   // queue every slice whose clicks differ from what this model last segmented
+function resyncClick(rid) {   // queue every slice whose prompts differ from what this model last segmented
   const r = S.results[rid];
-  if (!r || r.kind !== "click") return;
-  for (const z of new Set([...Object.keys(S.clicks), ...Object.keys(r.sent)])) {
-    if (JSON.stringify(S.clicks[z] || []) !== (r.sent[z] || "[]")) r.dirty.add(Number(z));
+  if (!r || !r.prompted) return;
+  const map = promptMap(rid);
+  for (const z of new Set([...Object.keys(map), ...Object.keys(r.sent)])) {
+    if (JSON.stringify(map[z] || []) !== (r.sent[z] || "[]")) r.dirty.add(Number(z));
   }
   syncClicks(rid);
 }
@@ -659,14 +965,14 @@ function profileSlice(pr, sl, vz, sign) {   // add / remove one axial display sl
 
 async function syncClicks(rid) {
   const r = S.results[rid];
-  if (!r || r.kind !== "click" || r.busy || !S.vol) return;
+  if (!r || !r.prompted || r.busy || !S.vol) return;
   if (!r.dirty.size && !r.reset) return;
-  const vid = S.vol.vid, f = stride();
+  const vid = S.vol.vid, f = stride(), map = promptMap(rid);
   const zs = [...r.dirty].sort((a, b) => a - b);
   const reset = r.reset;
   r.dirty = new Set(); r.reset = false;
   const slices = {};
-  for (const z of zs) slices[z] = S.clicks[z] || [];
+  for (const z of zs) slices[z] = map[z] || [];
   const adds = zs.some((z) => slices[z].length);
   if (!r.server && !adds) {   // nothing segmented yet and nothing to add: clear locally
     if (reset) { zeroClick(r); r.sent = {}; }
@@ -675,13 +981,13 @@ async function syncClicks(rid) {
   }
   r.busy = true;
   try {
-    const job = await (await api(`/api/clicks?vid=${vid}&rid=${encodeURIComponent(rid)}`, {
+    const job = await (await api(`/api/${isBoxRun(rid) ? "boxes" : "clicks"}?vid=${vid}&rid=${encodeURIComponent(rid)}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slices, reset }),
     })).json();
     if (reset) r.sent = {};
     for (const z of zs) { if (slices[z].length) r.sent[z] = JSON.stringify(slices[z]); else delete r.sent[z]; }
     const res = await pollJob(job, (j) => {
-      if (j.message === "Loading checkpoint" || j.progress > 0.15) {
+      if (/^Loading/.test(j.message || "") || j.progress > 0.15) {
         r.state = "running"; r.progress = j.progress; r.message = j.message; updateProgress(rid);
       }
     });
@@ -732,27 +1038,34 @@ async function fetchClickFull(rid) {
   for (let tries = 0; tries < 5; tries++) if (await fetchMask(rid, S.maskVersion)) break;
 }
 
-function setSliceClicks(z, list) {
-  if (list.length) S.clicks[z] = list; else delete S.clicks[z];
-  for (const rid of clickRids()) {
+function setSlicePrompts(kind, z, list) {   // kind "click" | "box"
+  const map = kind === "box" ? S.boxes : S.clicks;
+  if (list.length) map[z] = list; else delete map[z];
+  for (const rid of kind === "box" ? boxRids() : clickRids()) {
     const r = S.results[rid];
-    if (r && r.kind === "click") { r.dirty.add(z); syncClicks(rid); }
+    if (r && r.prompted) { r.dirty.add(z); syncClicks(rid); }
   }
   updateClickUI(); renderAll();
 }
+const setSliceClicks = (z, list) => setSlicePrompts("click", z, list);
+const setSliceBoxes = (z, list) => setSlicePrompts("box", z, list);
+function clearSlicePrompts(z) {
+  if (S.clicks[z]) setSliceClicks(z, []);
+  if (S.boxes[z]) setSliceBoxes(z, []);
+}
 function clearAllClicks() {
-  S.clicks = {};
-  for (const rid of clickRids()) {
+  S.clicks = {}; S.boxes = {};
+  for (const rid of promptRids()) {
     const r = S.results[rid];
-    if (r && r.kind === "click") { r.dirty = new Set(); r.reset = true; syncClicks(rid); }
+    if (r && r.prompted) { r.dirty = new Set(); r.reset = true; syncClicks(rid); }
   }
   updateClickUI(); renderAll();
 }
 
 async function runOracle() {
-  const rids = clickRids();
+  const rids = promptRids();
   if (!S.vol || !S.gt || !rids.length) return;
-  if (rids.some((rid) => S.results[rid] && S.results[rid].busy)) { toast("Wait for the running click segmentation to finish.", "info"); return; }
+  if (rids.some((rid) => S.results[rid] && S.results[rid].busy)) { toast("Wait for the running segmentation to finish.", "info"); return; }
   const vid = S.vol.vid;
   $("oracleBtn").disabled = true;
   await Promise.all(rids.map(async (rid) => {
@@ -763,9 +1076,14 @@ async function runOracle() {
       const job = await (await api(`/api/oracle?vid=${vid}&rid=${encodeURIComponent(rid)}`, { method: "POST" })).json();
       const res = await pollJob(job, (j) => { r.progress = j.progress; r.message = j.message; updateProgress(rid); });
       if (!S.vol || S.vol.vid !== vid) return;
-      S.clicks = {};   // the oracle clicks come from the ground truth, so they are the same for every model
+      // the oracle prompts come from the ground truth, so they are the same for every model of a kind;
+      // SAM2 prompts the acquisition plane, which is drawn only when that is axial
+      const box = isBoxRun(rid), got = box ? res.boxes : res.clicks;
       r.sent = {};
-      for (const [z, pts] of Object.entries(res.clicks)) { S.clicks[z] = pts; r.sent[z] = JSON.stringify(pts); }
+      if (got && res.prompt_axis === "axial") {
+        if (box) S.boxes = {}; else S.clicks = {};
+        for (const [z, pts] of Object.entries(got)) { (box ? S.boxes : S.clicks)[z] = pts; r.sent[z] = JSON.stringify(pts); }
+      }
       r.dirty = new Set(); r.reset = false; r.server = true; r.seconds = res.seconds;
       r.message = "Fetching prediction"; updateProgress(rid);
       await fetchClickFull(rid);
@@ -781,21 +1099,31 @@ async function runOracle() {
 }
 
 function updateClickUI() {
-  const rids = clickRids();
-  const ks = Object.keys(S.clicks);
-  const n = ks.reduce((a, k) => a + S.clicks[k].length, 0);
-  const here = S.vol ? (S.clicks[clickZ()] || []).length : 0;
+  const pr = promptRids(), cr = clickRids(), br = boxRids();
+  const ks = new Set([...Object.keys(S.clicks), ...Object.keys(S.boxes)]);
+  const nc = Object.values(S.clicks).reduce((a, v) => a + v.length, 0);
+  const nb = Object.values(S.boxes).reduce((a, v) => a + v.length, 0);
+  const z = S.vol ? clickZ() : -1;
+  const here = S.vol ? (S.clicks[z] || []).length + (S.boxes[z] || []).length : 0;
+  const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? "" : w.endsWith("x") ? "es" : "s"}`;
+  const what = [nc ? plural(nc, "click") : "", nb ? plural(nb, "box") : ""].filter(Boolean).join(" and ");
   const el = $("clickStat");
-  if (!S.vol) el.textContent = "Load a scan, tick a click model, then click the kidneys.";
-  else if (!rids.length) el.innerHTML = n ? `<b>${n}</b> click${n > 1 ? "s" : ""} on <b>${ks.length}</b> slice${ks.length > 1 ? "s" : ""}; tick a click model to use them` : "Tick a click model above to start.";
-  else if (!n) el.textContent = S.plane === "axial" ? "No clicks yet: click the middle of each kidney." : "No clicks yet: switch to the axial view (key 1) and click each kidney.";
-  else el.innerHTML = `<b>${n}</b> click${n > 1 ? "s" : ""} on <b>${ks.length}</b> axial slice${ks.length > 1 ? "s" : ""}` +
-    (S.plane === "axial" ? `, <b>${here}</b> on this one` : "");
+  if (!S.vol) el.textContent = "Load a scan, tick a point or box model, then prompt the kidneys.";
+  else if (!pr.length) el.innerHTML = nc + nb ? `${what} on <b>${ks.size}</b> slice${ks.size > 1 ? "s" : ""}; tick a point or box model to use them` : "Tick a point or box model to start.";
+  else if (!(nc + nb)) el.textContent = S.plane === "axial" ? (br.length && !cr.length ? "No boxes yet: drag a box around each kidney." : br.length ? "No prompts yet: click or box each kidney." : "No clicks yet: click the middle of each kidney.")
+    : "No prompts yet: switch to the axial view (key 1) and prompt each kidney.";
+  else el.innerHTML = `${what} on <b>${ks.size}</b> axial slice${ks.size > 1 ? "s" : ""}` + (S.plane === "axial" ? `, <b>${here}</b> on this one` : "");
+  const hint = [];
+  if (!cr.length && !br.length) hint.push("Point models take one click per kidney, box models a box around each kidney, both on an axial slice. Every ticked model segments the slice you prompt.");
+  if (cr.length) hint.push("Point models: click the middle of each kidney. Click a marker to remove it; another click moves the nearer one." +
+    (negOK() ? " Models trained with correction clicks take more: click where kidney is missing, Shift + click where the prediction is not kidney." : ""));
+  if (br.length) hint.push(`Box models: drag a box around each kidney (at most ${maxBoxes()} per slice; a further box replaces the nearer one). Click a box's × to remove it; Alt + drag pans.`);
+  $("promptHint").textContent = hint.join(" ");
   $("clearSlice").disabled = !here || S.plane !== "axial";
-  $("clearAll").disabled = !n;
-  $("oracleBtn").disabled = !S.vol || !S.gt || !rids.length;
-  $("oracleBtn").title = !S.gt ? "Needs a ground-truth mask" : !rids.length ? "Tick a click model first"
-    : "One click at the centre of each kidney on every ground-truth kidney slice (the test protocol); the panels then show 3D Dice";
+  $("clearAll").disabled = !(nc + nb);
+  $("oracleBtn").disabled = !S.vol || !S.gt || !pr.length;
+  $("oracleBtn").title = !S.gt ? "Needs a ground-truth mask" : !pr.length ? "Tick a point or box model first"
+    : "Each model's test protocol: one centre click per kidney on every axial kidney slice for the click students; a box per kidney, or one centre point per kidney, on every kidney slice of the scan's own plane for SAM2. The panels then show 3D Dice.";
 }
 
 // marker geometry: canonical (x, y) on the axial slice <-> device pixels of panel p (radiological view)
@@ -804,41 +1132,97 @@ function markerXY(p, pt) {
   const cf = v.W - 0.5 - pt[0] / f, rf = v.H - 0.5 - pt[1] / f;
   return [v.x0 + cf / v.W * v.dw, v.y0 + rf / v.H * v.dh];
 }
+function canonAt(p, clientX, clientY) {   // canonical (x, y) under a pointer position, clamped to the slice
+  const v = p.view;
+  if (!v || !S.vol) return null;
+  const rc = p.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const mx = (clientX - rc.left) * dpr, my = (clientY - rc.top) * dpr;
+  const cf = Math.min(v.W, Math.max(0, (mx - v.x0) / v.dw * v.W));
+  const rf = Math.min(v.H, Math.max(0, (my - v.y0) / v.dh * v.H));
+  const f = stride(), [X, Y] = S.vol.shape;
+  return [Math.min(X - 1, Math.max(0, (v.W - 0.5 - cf) * f)), Math.min(Y - 1, Math.max(0, (v.H - 0.5 - rf) * f))];
+}
+function boxRect(p, b) {   // canonical box -> device-pixel rectangle on panel p
+  const [ax, ay] = markerXY(p, [b[0], b[1]]), [bx, by] = markerXY(p, [b[2], b[3]]);
+  return { x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
+}
+const boxHandle = (p, b) => { const q = boxRect(p, b); return [q.x + q.w, q.y]; };   // the × at its top-right corner
 function drawMarkers(ctx, p) {
-  const list = S.clicks[clickZ()];
-  if (!list || !list.length) return;
   const dpr = window.devicePixelRatio || 1;
+  const font = `700 ${11 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
+  const label = (text, x, y, col) => {
+    ctx.font = font; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.lineWidth = 3 * dpr; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(text, x, y);
+    ctx.fillStyle = col; ctx.fillText(text, x, y);
+  };
   ctx.save();
+  // boxes (box models)
+  const boxes = (S.boxes[clickZ()] || []).slice();
+  const showBoxes = p.key === "input" || isBoxRun(p.rid);
+  if (showBoxes) {
+    const draw = (b, k) => {
+      const q = boxRect(p, b);
+      ctx.setLineDash(k ? [] : [6 * dpr, 4 * dpr]);
+      ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.strokeRect(q.x, q.y, q.w, q.h);
+      ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = "#fff"; ctx.strokeRect(q.x, q.y, q.w, q.h);
+      ctx.setLineDash([]);
+      if (!k) return;
+      label(String(k), q.x + 3 * dpr, q.y - 3 * dpr, "#fff");
+      const [hx, hy] = [q.x + q.w, q.y], rr = 6 * dpr;
+      ctx.fillStyle = "rgba(0,0,0,.75)"; ctx.beginPath(); ctx.arc(hx, hy, rr, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+      ctx.moveTo(hx - 2.6 * dpr, hy - 2.6 * dpr); ctx.lineTo(hx + 2.6 * dpr, hy + 2.6 * dpr);
+      ctx.moveTo(hx + 2.6 * dpr, hy - 2.6 * dpr); ctx.lineTo(hx - 2.6 * dpr, hy + 2.6 * dpr); ctx.stroke();
+    };
+    boxes.forEach((b, i) => draw(b, i + 1));
+    if (S.drawBox) draw(S.drawBox, 0);
+  }
+  // clicks (point models)
+  const list = p.key === "input" || isClick(p.rid) ? S.clicks[clickZ()] : null;
   let npos = 0;
-  list.forEach((pt) => {
+  (list || []).forEach((pt) => {
     const [x, y] = markerXY(p, pt), neg = isNeg(pt);
-    const col = neg ? "#ff5c8a" : "#fff", label = neg ? "\u2212" : String(++npos);
+    const col = neg ? "#ff5c8a" : "#fff";
     ctx.lineWidth = 4 * dpr; ctx.strokeStyle = "rgba(0,0,0,.7)";
     ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
     ctx.lineWidth = 2 * dpr; ctx.strokeStyle = col;
     ctx.beginPath(); ctx.arc(x, y, 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 1.6 * dpr, 0, 2 * Math.PI); ctx.fill();
-    ctx.font = `700 ${11 * dpr}px ${getComputedStyle(document.body).fontFamily}`;
-    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-    ctx.lineWidth = 3 * dpr; ctx.strokeStyle = "rgba(0,0,0,.8)";
-    ctx.strokeText(label, x + 7 * dpr, y - 5 * dpr);
-    ctx.fillText(label, x + 7 * dpr, y - 5 * dpr);
+    label(neg ? "−" : String(++npos), x + 7 * dpr, y - 5 * dpr, col);
   });
   ctx.restore();
 }
 
+function warnResliced() {
+  if (S.vol.axis !== 2 && !S.clickWarned) {
+    S.clickWarned = true;
+    toast(`This scan was acquired in the ${S.vol.plane} plane. Prompts work on axial slices, which are resliced here, and the click students were trained on axial scans only, so expect less reliable results.`, "info");
+  }
+}
+
 function handleClick(p, e) {
   if (!S.vol || !p.view) return;
+  const rc = p.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const mx = (e.clientX - rc.left) * dpr, my = (e.clientY - rc.top) * dpr;
+  // a click on a box's × removes that box
+  if (S.plane === "axial" && boxRids().length) {
+    const z = clickZ(), list = (S.boxes[z] || []).slice();
+    const hit = list.findIndex((b) => { const [hx, hy] = boxHandle(p, b); return Math.hypot(hx - mx, hy - my) <= 9 * dpr; });
+    if (hit >= 0) { list.splice(hit, 1); setSliceBoxes(z, list); return; }
+  }
   if (!clickRids().length) {
-    if (!S.clickHint && Object.values(S.runs).some((r) => r.kind === "click")) {
+    if (boxRids().length) {
+      if (S.plane !== "axial") toast("Box models segment axial slices. Switch to the axial view (key 1) to draw a box.", "info");
+      else if (!S.boxHint) { S.boxHint = true; toast("Drag a box around a kidney to prompt the box models.", "info"); }
+      return;
+    }
+    if (!S.clickHint && Object.values(S.runs).some((r) => r.kind === "click" || r.kind === "box")) {
       S.clickHint = true;
-      toast("Tick a click-prompted model to segment a slice from clicks.", "info");
+      toast("Tick a point or box model to segment a slice from prompts.", "info");
     }
     return;
   }
-  if (S.plane !== "axial") { toast("Click models segment axial slices. Switch to the axial view (key 1) to click.", "info"); return; }
-  const rc = p.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  const mx = (e.clientX - rc.left) * dpr, my = (e.clientY - rc.top) * dpr;
+  if (S.plane !== "axial") { toast("Point models segment axial slices. Switch to the axial view (key 1) to click.", "info"); return; }
   const v = p.view;
   const cf = (mx - v.x0) / v.dw * v.W, rf = (my - v.y0) / v.dh * v.H;
   if (cf < 0 || rf < 0 || cf >= v.W || rf >= v.H) return;
@@ -865,10 +1249,26 @@ function handleClick(p, e) {
     }
   }
   setSliceClicks(z, list);
-  if (S.vol.axis !== 2 && !S.clickWarned) {
-    S.clickWarned = true;
-    toast(`This scan was acquired in the ${S.vol.plane} plane. The click models were trained on axial scans only, so expect less reliable results.`, "info");
+  warnResliced();
+}
+
+function finishBox() {   // the dragged box becomes a prompt on this axial slice
+  const b = S.drawBox;
+  S.drawBox = null;
+  if (!b || !S.vol) { renderAll(); return; }
+  const f = stride();
+  if (b[2] - b[0] < 2 * f || b[3] - b[1] < 2 * f) { renderAll(); return; }   // a slip, not a box
+  const z = clickZ(), list = (S.boxes[z] || []).slice();
+  const nb = b.map((v) => Math.round(v * 10) / 10);
+  if (list.length < maxBoxes()) list.push(nb);
+  else {   // one box per kidney: a further box replaces the one whose centre is nearer
+    const c = [(nb[0] + nb[2]) / 2, (nb[1] + nb[3]) / 2];
+    let bi = 0, bd = Infinity;
+    list.forEach((q, i) => { const d = Math.hypot((q[0] + q[2]) / 2 - c[0], (q[1] + q[3]) / 2 - c[1]); if (d < bd) { bd = d; bi = i; } });
+    list[bi] = nb;
   }
+  setSliceBoxes(z, list);
+  warnResliced();
 }
 
 // ------------------------------------------------------------------ loading scans
@@ -928,13 +1328,14 @@ async function openVolume(vol) {
   S.vol = vol; S.img = img; S.gt = gt; S.gtProfiles = gt ? profiles(gt) : null;
   S.dims = vol.display.shape; S.sp = vol.display.spacing;
   S.results = {}; S.previewCut = null; S.hover = null; S.userScrolled = false;
-  S.zoom = 1; S.pan = [0, 0]; S.clicks = {}; S.clickWarned = false;
+  S.zoom = 1; S.pan = [0, 0]; S.clicks = {}; S.boxes = {}; S.drawBox = null; S.clickWarned = false;
   S.plane = PLANE_OF_AXIS[vol.axis];
   for (const p of Object.keys(PLANES)) S.slice[p] = Math.floor(S.dims[PLANES[p].axis] / 2);
   if (S.mode === "errors" && !gt) S.mode = "fill";
   clearLoading();
   updateScanInfo();
   updateControls();
+  updateGtRow();
   buildPanels();
   renderAll();
   for (const rid of S.selected) startModel(rid);
@@ -986,7 +1387,7 @@ let panelEls = [];
 function panelList() {
   const list = [{ key: "input", title: "Input", color: null }];
   for (const rid of S.selected) list.push({ key: rid, rid, title: S.runs[rid] ? S.runs[rid].name : rid, color: S.colors[rid] });
-  if (S.gt) list.push({ key: "gt", title: "Ground truth", color: "#6fe3ff" });
+  if (S.gt && S.showGt) list.push({ key: "gt", title: "Ground truth", color: "#6fe3ff" });
   return list;
 }
 
@@ -1025,12 +1426,18 @@ function makePanel(spec) {
   return p;
 }
 
+function groupLabel(r) {
+  const parts = [r.role === "teacher" ? "Teacher" : "Student", promptLabel(r.prompt).toLowerCase(), trainingInfo(r.training).label.toLowerCase()];
+  if (r.folder_group === "multimodal_pilot_128") parts.push("pilot");
+  return parts.join(" · ");
+}
 function updatePanelHeader(p) {
   const ph = p.el.querySelector(".ph");
   ph.style.setProperty("--c", p.color || "transparent");
   p.el.querySelector(".pname").textContent = p.title;
-  p.el.querySelector(".pname").title = p.rid ? `${p.title}\nruns/${p.rid}` : p.title;
-  p.el.querySelector(".pgroup").textContent = p.rid && S.runs[p.rid] ? S.runs[p.rid].group : "";
+  const run = p.rid ? S.runs[p.rid] : null;
+  p.el.querySelector(".pname").title = run ? `${p.title}\n${run.folder}` : p.title;
+  p.el.querySelector(".pgroup").textContent = run ? groupLabel(run) : "";
   const stats = p.el.querySelector(".pstats");
   const acts = p.el.querySelector(".pacts");
   acts.innerHTML = "";
@@ -1039,23 +1446,32 @@ function updatePanelHeader(p) {
     stats.innerHTML = `<span>${esc(S.vol.modality)}</span>`;
   } else if (p.key === "gt" && S.vol) {
     stats.innerHTML = `<span><b>${fmt(S.vol.gt_ml, 1)}</b> mL</span>`;
+    const close = document.createElement("button");
+    close.title = "Hide the ground truth (tick it again under Models, Reference)";
+    close.setAttribute("aria-label", "Hide the ground truth");
+    close.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    close.onclick = () => setShowGt(false);
+    acts.appendChild(close);
   } else if (p.rid) {
     const r = S.results[p.rid];
-    const click = isClick(p.rid);
-    if (click && !(r && r.server && r.stats && r.stats.clicks > 0)) {
-      stats.innerHTML = `<span>${S.plane === "axial" ? "Click each kidney" : "Axial view (1), then click each kidney"}</span>`;
+    const prompted = isPrompted(p.rid), box = isBoxRun(p.rid);
+    if (prompted && !(r && r.server && r.stats && r.stats.prompts > 0)) {
+      const what = box ? "draw a box around each kidney" : "click each kidney";
+      stats.innerHTML = `<span>${S.plane === "axial" ? what[0].toUpperCase() + what.slice(1) : "Axial view (1), then " + what}</span>`;
     } else if (r && r.state === "done" && r.stats) {
       const st = r.stats;
       const parts = [];
+      const noun = st.prompt === "box" ? "box" : "click";
       if (st.dice != null) {
-        const tip = !click ? "Dice against the ground truth at full resolution"
-          : st.oracle ? "3D Dice against the ground truth; one oracle click per kidney on every kidney slice"
-          : `Dice against the ground truth on the ${st.click_slices} clicked slice${st.click_slices > 1 ? "s" : ""}`;
+        const tip = !prompted ? "Dice against the ground truth at full resolution"
+          : st.oracle ? `3D Dice against the ground truth; ${st.prompt === "box" ? "a box" : "one point"} per kidney on every kidney slice, as in the test`
+          : `Dice against the ground truth on the ${st.prompt_slices} prompted slice${st.prompt_slices > 1 ? "s" : ""}`;
         parts.push(`<span class="dice" title="${tip}">Dice <b>${fmt(st.dice)}</b></span>`);
         if (st.hd95 != null) parts.push(`<span class="opt" title="95th percentile Hausdorff distance">HD95 <b>${fmt(st.hd95, 1)}</b> mm</span>`);
       }
-      if (click) {
-        parts.push(`<span class="${st.dice != null ? "opt2" : ""}" title="${st.clicks} click${st.clicks > 1 ? "s" : ""}${st.oracle ? ", placed from the ground truth" : ""}">${st.click_slices} slice${st.click_slices > 1 ? "s" : ""}</span>`);
+      if (prompted) {
+        const n = st.prompts, many = n === 1 ? noun : noun === "box" ? "boxes" : "clicks";
+        parts.push(`<span class="${st.dice != null ? "opt2" : ""}" title="${n} ${many}${st.oracle ? ", placed from the ground truth" : ""}">${st.prompt_slices} slice${st.prompt_slices > 1 ? "s" : ""}</span>`);
         parts.push(`<span class="opt" title="Inference time of the last request on the server">${fmt(r.seconds, 2)} s</span>`);
       } else {
         parts.push(`<span class="${st.dice != null ? "opt2" : ""}" title="Predicted kidney volume"><b>${fmt(st.volume_ml, 1)}</b> mL</span>`);
@@ -1247,8 +1663,8 @@ function paint(p) {
   const m = 12 * dpr;
   ctx.fillText(P.edges[0], m, ch / 2); ctx.fillText(P.edges[1], cw - m, ch / 2);
   ctx.fillText(P.edges[2], cw / 2, m); ctx.fillText(P.edges[3], cw / 2, ch - m);
-  // click prompts of this axial slice (input panel and click-model panels)
-  if (S.plane === "axial" && (p.key === "input" || isClick(p.rid))) drawMarkers(ctx, p);
+  // prompts of this axial slice (input panel and prompted-model panels)
+  if (S.plane === "axial" && (p.key === "input" || isPrompted(p.rid))) drawMarkers(ctx, p);
   // synced cursor
   if (S.hover && S.hover.plane === S.plane) {
     const x = x0 + (S.hover.c + 0.5) / W * dw, y = y0 + (S.hover.r + 0.5) / H * dh;
@@ -1312,11 +1728,11 @@ function drawProfile() {
     for (let i = 0; i < N; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Yv(s.data[i]));
     ctx.strokeStyle = s.color; ctx.lineWidth = 1.8 * dpr; ctx.lineJoin = "round"; ctx.stroke();
   }
-  // axial slices with click prompts
+  // axial slices with prompts (clicks or boxes)
   if (S.plane === "axial") {
     const f = stride();
     ctx.fillStyle = "#fff";
-    for (const z of Object.keys(S.clicks)) {
+    for (const z of new Set([...Object.keys(S.clicks), ...Object.keys(S.boxes)])) {
       if (Number(z) % f) continue;
       ctx.fillRect(X(Number(z) / f) - 1 * dpr, bottom - 5 * dpr, 2 * dpr, 5 * dpr);
     }
@@ -1361,9 +1777,9 @@ function setPlane(pl) {
 function goToKidneys(byUser = true) {
   if (!S.vol) return;
   const ax = PLANES[S.plane].axis;
-  // prefer a whole-scan model; a click model only covers its clicked slices
+  // prefer a whole-scan model; a prompted model only covers its prompted slices
   const withProf = S.selected.map((rid) => S.results[rid]).filter((r) => r && r.profiles);
-  const src = withProf.find((r) => r.kind !== "click") || withProf.find((r) => r.profiles[ax].some((v) => v > 0));
+  const src = withProf.find((r) => !r.prompted) || withProf.find((r) => r.profiles[ax].some((v) => v > 0));
   const prof = src ? src.profiles[ax] : S.gtProfiles ? S.gtProfiles[ax] : null;
   if (!prof) return;
   let best = -1, bi = S.slice[S.plane];
@@ -1430,15 +1846,22 @@ function attachPointer(p) {
   }, { passive: false });
   well.addEventListener("pointerdown", (e) => {
     if (!S.vol || e.button > 0) return;
-    drag = { x: e.clientX, y: e.clientY, pan: S.pan.slice(), moved: false };
+    // with a box model ticked, a drag on an axial slice draws a box (Alt + drag pans)
+    drag = { x: e.clientX, y: e.clientY, pan: S.pan.slice(), moved: false,
+      box: boxRids().length > 0 && S.plane === "axial" && !e.altKey };
     well.setPointerCapture(e.pointerId);
   });
   well.addEventListener("pointermove", (e) => {
     if (!S.vol || !p.view) return;
     if (drag) {
-      // a press that moves less than 4 px is a click (a prompt for click models), not a pan
+      // a press that moves less than 4 px is a click (a prompt for point models), not a pan or a box
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
-      if (!drag.moved) { drag.moved = true; well.classList.add("grab"); }
+      if (!drag.moved) { drag.moved = true; if (!drag.box) well.classList.add("grab"); }
+      if (drag.box) {
+        const a = canonAt(p, drag.x, drag.y), b = canonAt(p, e.clientX, e.clientY);
+        if (a && b) S.drawBox = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+        renderAll(); return;
+      }
       S.pan = [drag.pan[0] + e.clientX - drag.x, drag.pan[1] + e.clientY - drag.y];
       renderAll(); return;
     }
@@ -1455,14 +1878,15 @@ function attachPointer(p) {
   });
   const end = (e) => { drag = null; well.classList.remove("grab"); try { well.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
   well.addEventListener("pointerup", (e) => {
-    const wasClick = drag && !drag.moved;
+    const d = drag;
     end(e);
-    if (wasClick) handleClick(p, e);
+    if (d && d.box && d.moved) finishBox();
+    else if (d && !d.moved) handleClick(p, e);
   });
-  well.addEventListener("pointercancel", end);
+  well.addEventListener("pointercancel", (e) => { end(e); if (S.drawBox) { S.drawBox = null; renderAll(); } });
   well.addEventListener("pointerleave", () => { if (!drag && S.hover) { S.hover = null; updateReadout(); for (const q of panelEls) if (q.view) paint(q); } });
-  // double-click resets the zoom, unless clicks are prompts for a click model
-  well.addEventListener("dblclick", () => { if (clickRids().length) return; S.zoom = 1; S.pan = [0, 0]; renderAll(); });
+  // double-click resets the zoom, unless clicks are prompts for a prompted model
+  well.addEventListener("dblclick", () => { if (promptRids().length) return; S.zoom = 1; S.pan = [0, 0]; renderAll(); });
 }
 function zoomAt(p, e, f) {
   const nz = Math.max(0.5, Math.min(12, S.zoom * f));
@@ -1505,7 +1929,8 @@ function wire() {
       S.vol = Object.assign(S.vol, vol);
       S.gt = await bin(`/api/volume/gt?vid=${vol.vid}`);
       S.gtProfiles = profiles(S.gt);
-      updateScanInfo(); updateControls();
+      S.showGt = true;
+      updateScanInfo(); updateControls(); updateGtRow();
       await refreshMasks();
       toast("Ground truth loaded. Panels now show Dice.", "info");
     } catch (err) { toast(err.message); }
@@ -1535,7 +1960,10 @@ function wire() {
   $("zoomIn").addEventListener("click", () => zoomAt(null, null, 1.25));
   $("zoomOut").addEventListener("click", () => zoomAt(null, null, 0.8));
   $("zoomFit").addEventListener("click", () => { S.zoom = 1; S.pan = [0, 0]; renderAll(); });
-  $("clearSlice").addEventListener("click", () => { if (S.vol) setSliceClicks(clickZ(), []); });
+  $("clearSlice").addEventListener("click", () => { if (S.vol) clearSlicePrompts(clickZ()); });
+  $("modelSearch").addEventListener("input", (e) => { MB.q = e.target.value.trim().toLowerCase(); buildModelList(); });
+  document.querySelectorAll("#groupSeg button").forEach((b) => b.addEventListener("click", () => { MB.by = b.dataset.by; MB.sort = "default"; buildModelList(); }));
+  document.querySelectorAll("#sortSeg button").forEach((b) => b.addEventListener("click", () => { MB.sort = b.dataset.sort; $("models").scrollTop = 0; buildModelList(); }));
   $("clearAll").addEventListener("click", clearAllClicks);
   $("oracleBtn").addEventListener("click", runOracle);
 
@@ -1554,9 +1982,13 @@ function wire() {
   prof.addEventListener("wheel", (e) => { if (!S.vol) return; e.preventDefault(); setSlice(S.slice[S.plane] + Math.sign(e.deltaY)); }, { passive: false });
 
   window.addEventListener("keydown", (e) => {
-    if (!S.vol) return;
     const tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "select" || (tag === "input" && e.target.type !== "checkbox")) return;
+    if (tag === "select" || (tag === "input" && e.target.type !== "checkbox")) {
+      if (e.key === "Escape" && e.target.id === "modelSearch") { e.target.value = ""; MB.q = ""; buildModelList(); e.target.blur(); }
+      return;
+    }
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $("modelSearch").focus(); return; }
+    if (!S.vol) return;
     if (e.key === " " && (tag === "button" || tag === "input")) return;
     const k = e.key;
     if (k === "ArrowUp" || k === "ArrowRight") setSlice(S.slice[S.plane] + 1);
@@ -1573,7 +2005,7 @@ function wire() {
     else if (k === "-") zoomAt(null, null, 0.8);
     else if (k === "0") { S.zoom = 1; S.pan = [0, 0]; renderAll(); }
     else if (k === "k" || k === "K") goToKidneys(true);
-    else if ((k === "c" || k === "C") && S.plane === "axial" && S.clicks[clickZ()]) setSliceClicks(clickZ(), []);
+    else if ((k === "c" || k === "C") && S.plane === "axial" && (S.clicks[clickZ()] || S.boxes[clickZ()])) clearSlicePrompts(clickZ());
     else return;
     e.preventDefault();
   });

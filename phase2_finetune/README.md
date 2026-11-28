@@ -19,7 +19,7 @@ on every kidney slice:
 
 Fine-tuning adds 0.022 CT and 0.050 MRI Dice with boxes. Phase 2 held out only the first 50 cases of
 each dataset, so 22 CT and 107 MRI of the 214 Phase 3 test volumes were in its training data. How the
-teacher compares with the students: [main README](../README.md#test-results).
+teacher compares with the students: [main README](../README.md#results).
 
 ## Files
 
@@ -27,7 +27,7 @@ teacher compares with the students: [main README](../README.md#test-results).
 |---|---|
 | `finetune_sam.py` | Fine-tunes SAM2 (or SAM3) on `../data/prepared` |
 | `test_sam2.py` | Evaluates SAM2 (fine-tuned, or zero-shot with `--checkpoint facebook/sam2.1-hiera-large`) on the held-out test cases used for the Phase 3 students, with a GT box per kidney |
-| `test_sam2_points.py` | The same test with GT point prompts per kidney (the 1-point baselines in `run_test_all.sh`) |
+| `test_sam2_points.py` | The same test with GT point prompts per kidney (the 1-point baselines in the [combined test](../phase3_distillation/README.md#combined-test-of-every-model)) |
 | `checkpoints/sam2_ct_mri/` | Fine-tuned teacher: `best/` (used by Phase 3), `last/`, `train_args.json`, `train_log.csv` |
 | `results/sam2_test_ct/`, `results/sam2_test_mri/` | Test results: `SUMMARY.md`, `per_case.csv`, previews |
 

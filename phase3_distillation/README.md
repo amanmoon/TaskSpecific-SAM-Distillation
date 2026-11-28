@@ -10,8 +10,8 @@ together** and segments both kidneys.
 | **Click-prompted** | an axial slice (v2 / v3: with its neighbours) + one click per kidney; `v3_corr` also takes correction clicks | mask of the clicked kidney(s) | `train_point_prompt_v3.py` (latest), `train_point_prompt_v2.py`, `train_point_prompt_large.py`, `train_point_prompt_gt.py`, `distill_point_prompt.py` |
 
 Run every command **from inside this folder**; default paths point to `../data/` and
-`../phase2_finetune/`. The runner scripts in the repository root (`run_*.sh`) change into this folder
-themselves. Test results of every model: [main README](../README.md#test-results).
+`../phase2_finetune/`. Training scripts take `--resume`, so an interrupted run continues from its last
+checkpoint. Test results of every model: [main README](../README.md#results).
 
 ---
 
@@ -34,21 +34,21 @@ git-ignored because of their size.
 
 ## Prompt-free pipeline
 
-`bash ../run_distillation.sh` runs steps 0–5 end to end and resumes after an interruption. Step by step:
+Steps 0–6 take the fine-tuned teacher from Phase 2 to a tested student:
 
 ```bash
 # 0. shared CT + MRI slice cache (patient-level splits, stratified by modality)
-python prepare_multimodal_data.py --size 256 --out ../data/multimodal_cache_256 \
-    --ct-test-pool train_0001-train_0050 --mri-test-pool s0001-s0050
+python prepare_multimodal_data.py --data-root ../data --size 256 --out ../data/multimodal_cache_256 \
+    --test-frac 0.2 --val-frac 0.1 --ct-test-pool train_0001-train_0050 --mri-test-pool s0001-s0050
 
 # 1. pick the teacher's input normalisation
 python check_teacher_outputs.py probe --cache-dir ../data/multimodal_cache_256 \
     --teacher ../phase2_finetune/checkpoints/sam2_ct_mri/best --out ../data/teacher_norm.json
 
-# 2. teacher soft masks (logits) for the training split
+# 2. teacher soft masks (logits) for the train and val splits
 python export_teacher_masks.py --cache-dir ../data/multimodal_cache_256 \
     --teacher ../phase2_finetune/checkpoints/sam2_ct_mri/best --out ../data/teacher_masks_256 \
-    --norm-config ../data/teacher_norm.json
+    --norm-config ../data/teacher_norm.json --splits train val --batch-size 8
 #    (optional) encoder features for feature-level KD: export_teacher_features.py
 
 # 3. QA report of the teacher outputs
@@ -58,11 +58,14 @@ python check_teacher_outputs.py report --cache-dir ../data/multimodal_cache_256 
 # 4. distil the student
 python train_distilled_unet.py --cache-dir ../data/multimodal_cache_256 \
     --teacher-masks ../data/teacher_masks_256 --out-dir runs/distill_256/unet_base_kd \
-    --iters 40000 --batch-size 32
+    --arch unet --iters 40000 --batch-size 32 --resume
 
 # 5. benchmark on the test split (3D metrics at native resolution)
 python benchmark_multimodal.py --cache-dir ../data/multimodal_cache_256 \
-    --runs runs/distill_256/unet_base_kd --out-dir results/distill_256
+    --runs runs/distill_256/unet_base_kd --out-dir results/distill_256 \
+    --sam2-ct-csv ../phase1_benchmark/results/CT/sam2_results_seprate_box/benchmark_results.csv \
+    --sam2-mri-csv ../phase1_benchmark/results/MRI/sam2_results_seprate_box/benchmark_results.csv
+python analyze_per_plane.py --results results/distill_256
 
 # 6. paired comparison against the scratch U-Net (bootstrap CI + Wilcoxon)
 python compare_runs.py --results results/scratch_vs_distill_256 --a unet_scratch --b unet_base_kd
@@ -70,8 +73,8 @@ python compare_runs.py --results results/scratch_vs_distill_256 --a unet_scratch
 
 ### Distillation methods
 
-All methods share `distillation/trainer.py` and differ only in the loss.
-`bash ../run_distill_methods.sh` trains and benchmarks them on one student.
+All methods share `distillation/trainer.py` and differ only in the loss, so every script takes the same
+arguments. Each method was trained on the base U-Net and saved as `runs/distill_256/unet__<method>`:
 
 | Run suffix | Script | Idea |
 | :--- | :--- | :--- |
@@ -80,11 +83,31 @@ All methods share `distillation/trainer.py` and differ only in the loss.
 | `boundary_kd` | `distill_boundary_kd.py` | KD re-weighted towards the kidney boundary and uncertain pixels |
 | `hard_kd` | `distill_hard_mining_kd.py` | Pixel OHEM + re-sampling of slices the student gets wrong |
 | `cwd` | `distill_cwd.py` | Channel-wise distillation (spatial softmax + KL) |
-| `structured_kd` | `distill_structured_kd.py` | Pair-wise affinity KD against SAM2 image embeddings (needs exported features) |
+| `structured_kd` | `distill_structured_kd.py` | Pair-wise affinity KD against SAM2 image embeddings (needs exported features; not trained) |
+
+```bash
+# one method (here boundary KD); swap the script and run name for the others
+python distill_boundary_kd.py --cache-dir ../data/multimodal_cache_256 --teacher-masks ../data/teacher_masks_256 \
+    --modalities CT MRI --arch unet --model-size base --iters 40000 --batch-size 32 --val-every 2000 \
+    --resume --out-dir runs/distill_256/unet__boundary_kd
+
+# feature-level methods (structured_kd, optionally cwd) need SAM2 encoder features first
+python export_teacher_features.py --cache-dir ../data/multimodal_cache_256 \
+    --teacher ../phase2_finetune/checkpoints/sam2_ct_mri/best --out ../data/teacher_features_256 \
+    --norm-config ../data/teacher_norm.json --batch-size 8
+#   then add --teacher-features ../data/teacher_features_256
+
+# benchmark the methods together
+python benchmark_multimodal.py --cache-dir ../data/multimodal_cache_256 \
+    --runs runs/distill_256/unet__* runs/distill_256/unet_base_kd --out-dir results/distill_256_methods
+python analyze_per_plane.py --results results/distill_256_methods
+```
 
 ### Student architectures
 
-`bash ../run_distill_experiments.sh` trains the architecture sweep with logit KD.
+The architecture sweep uses logit KD (`distill_logit_kd.py`) with `--arch <prefix>` and, for every
+architecture except the plain U-Net, `--deep-supervision`; runs are saved as
+`runs/distill_256/<prefix>__logit_kd`.
 
 | Run prefix | Model | Params (M) |
 | :--- | :--- | ---: |
@@ -94,11 +117,27 @@ All methods share `distillation/trainer.py` and differ only in the loss.
 | `convnext_unet` | ConvNeXt U-Net | 7.6 |
 | `mobile_unet` | Mobile U-Net (inverted residuals) | 1.3 |
 
-The no-teacher baseline (`runs/scratch_256/unet_scratch`) is trained by `bash ../run_scratch_unet.sh`
-with exactly the same setup as `unet_base_kd` except the loss. The earlier CPU pilot
-(`runs/multimodal_pilot_128/`, `bash ../run_multimodal_benchmark.sh pilot`) compared U-Net, Attention
-U-Net, Residual U-Net, UNet++, DeepLabV3+, TransUNet and SegFormer trained on ground truth only, plus
-CT-only and MRI-only U-Nets.
+```bash
+python distill_logit_kd.py --cache-dir ../data/multimodal_cache_256 --teacher-masks ../data/teacher_masks_256 \
+    --arch resenc_unet --model-size base --deep-supervision --iters 40000 --batch-size 32 --val-every 2000 \
+    --resume --out-dir runs/distill_256/resenc_unet__logit_kd
+```
+
+**No-teacher baseline.** `runs/scratch_256/unet_scratch` uses exactly the same setup as `unet_base_kd`
+except the loss (BCE + Dice against the ground truth only):
+
+```bash
+python train_multimodal.py --cache-dir ../data/multimodal_cache_256 --arch unet --model-size base \
+    --modalities CT MRI --context 1 --iters 40000 --batch-size 32 --lr 1e-3 --weight-decay 1e-4 \
+    --warmup-frac 0.05 --pos-frac 0.67 --val-every 2000 --val-margin 10 --seed 42 --resume \
+    --out-dir runs/scratch_256/unet_scratch
+python compare_runs.py --results results/scratch_vs_distill_256 --a unet_scratch --b unet_base_kd
+```
+
+**CPU pilot.** `runs/multimodal_pilot_128/` compared U-Net, Attention U-Net, Residual U-Net, UNet++,
+DeepLabV3+, TransUNet and SegFormer trained on ground truth only, plus CT-only and MRI-only U-Nets, at
+128 px with small widths and 1 500 iterations (`train_multimodal.py --arch <name> --model-size small`;
+each run's `config.json` has its exact arguments).
 
 ---
 
@@ -131,19 +170,30 @@ slice:
   cache of another size via `--mri-cache`.
 
 ```bash
-# v3 experiment queue (builds the 512 px CT cache if needed), then results/click_v3/RESULTS.md
-bash ../run_point_v3_experiments.sh                                   # base corr allplanes ctx2 boundary swin
-EXPS="corr" bash ../run_point_v3_experiments.sh                       # one experiment
-
-# one v3 run by hand
-python train_point_prompt_v3.py --ct-cache ../data/multimodal_cache_512_ct --mri-cache ../data/multimodal_cache_256 \
-    --prompt corrective --out-dir runs_point/v3_corr
-
 # the 512 px CT cache, with exactly the split of the 256 px one (about 24 GB)
 python prepare_multimodal_data.py --size 512 --modalities CT --out ../data/multimodal_cache_512_ct \
     --split-from ../data/multimodal_cache_256/index.json --workers 2
 
-# v2: bash ../run_point_v2.sh (CT + MRI at 256 px), bash ../run_point_v2_ct512.sh (CT at 512 px)
+# unbiased coverage targets, once per cache (v2 and v3 train on these)
+python make_soft_targets.py --cache-dir ../data/multimodal_cache_256
+python make_soft_targets.py --cache-dir ../data/multimodal_cache_512_ct
+
+# v3: every experiment changes one flag of v3_base; all ran 24 000 steps, batch 32, seed 42
+V3="--ct-cache ../data/multimodal_cache_512_ct --mri-cache ../data/multimodal_cache_256 --iters 24000"
+python train_point_prompt_v3.py $V3 --out-dir runs_point/v3_base
+python train_point_prompt_v3.py $V3 --prompt corrective --out-dir runs_point/v3_corr
+python train_point_prompt_v3.py $V3 --train-planes axial coronal sagittal --out-dir runs_point/v3_allplanes
+python train_point_prompt_v3.py $V3 --context 2 --out-dir runs_point/v3_ctx2
+python train_point_prompt_v3.py $V3 --loss bce_dice_boundary --out-dir runs_point/v3_boundary
+python train_point_prompt_v3.py $V3 --encoder swin_t --out-dir runs_point/v3_swin
+python summarize_click_runs.py runs_point/v3_* runs_point/convnext_t_v2 runs_point/convnext_t_v2_ct512 \
+    --out results/click_v3
+
+# v2: CT + MRI at 256 px, and CT only at its native 512 px
+python train_point_prompt_v2.py --cache-dir ../data/multimodal_cache_256 \
+    --out-dir runs_point/convnext_t_v2 --iters 40000 --batch-size 32
+python train_point_prompt_v2.py --cache-dir ../data/multimodal_cache_512_ct --modalities CT --crop 256 \
+    --out-dir runs_point/convnext_t_v2_ct512
 
 # segment one axial slice: --voxel I J K per kidney; for v3_corr add --voxel / --neg-voxel to correct
 python predict_point_prompt.py --run runs_point/v3_corr --modality MRI --input scan.nii.gz \
@@ -171,7 +221,42 @@ python benchmark_click_models.py --cache-dir ../data/multimodal_cache_256 \
 | `plot_benchmark.py` | Dice bar charts and validation curves for a benchmark folder |
 | `predict_nifti.py` | Runs a prompt-free run on any CT / MRI NIfTI file |
 
-`bash ../run_test_all.sh` (from anywhere) tests the prompt-free students, the click students up to
-`convnext_t_2click_gt` and SAM2 on the same split, and writes
-[`results/test_all_256/TEST_ALL.md`](results/test_all_256/TEST_ALL.md). v2 and v3 runs test themselves
-at the end of training (`test_metrics.json`, `test_per_case.csv`).
+### Combined test of every model
+
+These commands test the prompt-free students, the click students up to `convnext_t_2click_gt` and SAM2
+on the same split, and write [`results/test_all_256/TEST_ALL.md`](results/test_all_256/TEST_ALL.md).
+v2 and v3 click runs test themselves at the end of training (`test_metrics.json`, `test_per_case.csv`;
+re-test with `--eval-only`).
+
+```bash
+CACHE=../data/multimodal_cache_256
+OUT=results/test_all_256
+
+# 1. prompt-free students (every run in runs/distill_256 plus the scratch baseline)
+python benchmark_multimodal.py --cache-dir $CACHE --runs runs/distill_256/*/ runs/scratch_256/unet_scratch \
+    --out-dir $OUT/prompt_free
+python analyze_per_plane.py --results $OUT/prompt_free
+python compare_runs.py --results $OUT/prompt_free --a unet_base_kd --b resenc_unet__logit_kd
+
+# 2. click students: centre and random oracle clicks, with and without TTA
+python benchmark_click_models.py --cache-dir $CACHE \
+    --runs runs_point/unet_2click_kd runs_point/unet_2click_gt runs_point/convnext_t_2click_gt \
+    --clicks centre random --variants default raw --out-dir $OUT/click \
+    --compare unet_2click_gt:unet_2click_kd unet_2click_gt:convnext_t_2click_gt
+
+# 3. SAM2 teacher and zero-shot SAM2, box and 1-point prompts (run from phase2_finetune/;
+#    about 10-20 min each on an 8 GB GPU; the zero-shot model downloads once)
+cd ../phase2_finetune
+P3=../phase3_distillation/$OUT
+python test_sam2.py        --checkpoint checkpoints/sam2_ct_mri/best   --cache-dir ../data/multimodal_cache_256 --out $P3/sam2_teacher_box
+python test_sam2_points.py --checkpoint checkpoints/sam2_ct_mri/best   --cache-dir ../data/multimodal_cache_256 --out $P3/sam2_teacher_1point
+python test_sam2.py        --checkpoint facebook/sam2.1-hiera-large    --cache-dir ../data/multimodal_cache_256 --out $P3/sam2_zeroshot_box
+python test_sam2_points.py --checkpoint facebook/sam2.1-hiera-large    --cache-dir ../data/multimodal_cache_256 --out $P3/sam2_zeroshot_1point --multimask
+cd ../phase3_distillation
+
+# 4. one report with paired tests
+python report_test_all.py --out $OUT --prompt-free $OUT/prompt_free --click $OUT/click \
+    --sam2 sam2_teacher_box=$OUT/sam2_teacher_box sam2_teacher_1point=$OUT/sam2_teacher_1point \
+           sam2_zeroshot_box=$OUT/sam2_zeroshot_box sam2_zeroshot_1point=$OUT/sam2_zeroshot_1point \
+    --compare unet_scratch:unet_base_kd unet_2click_gt:unet_2click_kd sam2_zeroshot_box:sam2_teacher_box
+```

@@ -1,6 +1,6 @@
 # SAM2 Benchmark on MRI and CT Scans
 
-This repository contains benchmarking results for the **SAM2** (`facebook/sam2.1-hiera-large`) model on 3D abdominal medical imaging datasets across **MRI** (Kidney segmentation dataset) and **CT** (AbdomenCT-1K Subtask 1 dataset).
+This page reports benchmarking results for the **SAM2** (`facebook/sam2.1-hiera-large`) model on 3D abdominal medical imaging datasets across **MRI** (Kidney segmentation dataset) and **CT** (AbdomenCT-1K Subtask 1 dataset).
 
 ---
 

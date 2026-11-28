@@ -162,15 +162,7 @@ runs and apply the chosen z-smoothing. Old runs behave exactly as before.
 
 ## 6. Run it
 
-From the project root:
-
-```bash
-bash run_point_v2_ct512.sh   # CT at 512 px: cache (once, ~24 GB) + train on 256 px crops + test + benchmark vs the old run
-bash run_point_v2.sh         # CT + MRI at 256 px: coverage targets (once) + train + test + benchmark vs the old run
-```
-
-Both resume where they stopped and write their logs to `phase3_distillation/logs/`. Step by step,
-from `phase3_distillation/`:
+From `phase3_distillation/` (each training run tests itself at the end):
 
 ```bash
 python prepare_multimodal_data.py --size 512 --modalities CT --out ../data/multimodal_cache_512_ct \
